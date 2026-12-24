@@ -2,12 +2,35 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer components {
-  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-slate-900 px-5 text-base font-medium text-white hover:bg-slate-700; }
-  .btn-sec { @apply inline-flex min-h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-base font-medium text-slate-900 hover:bg-slate-100; }
-  .btn-danger { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-red-700 px-5 text-base font-medium text-white hover:bg-red-600; }
-  .inp { @apply min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base; }
-  .card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
-  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
-  .td { @apply border-t border-slate-100 px-3 py-2 text-sm; }
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Tamil", "Noto Sans Devanagari", Arial, sans-serif; background: #f4f6fa; }
+  h2 { @apply text-base font-semibold text-slate-900; }
+  summary::-webkit-details-marker { display: none; }
+  :focus-visible { @apply outline-none ring-2 ring-indigo-500 ring-offset-2; }
+  ::selection { background: #fde68a; }
+  a { text-underline-offset: 3px; }
 }
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-base font-semibold text-white shadow-sm transition hover:bg-slate-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-sec { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-base font-medium text-slate-800 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 active:scale-[0.98]; }
+  .btn-danger { @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-red-700 px-5 text-base font-semibold text-white shadow-sm transition hover:bg-red-600; }
+  .inp { @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-base text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-100 disabled:text-slate-500; }
+  .card { @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]; }
+  a.card { @apply transition hover:border-slate-300 hover:shadow-md; }
+  .th { @apply whitespace-nowrap bg-slate-50 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500; }
+  .td { @apply border-t border-slate-100 px-4 py-3 text-sm text-slate-800; }
+  .card.p-0 { @apply overflow-hidden; }
+  .card table { @apply w-full border-collapse; }
+  .card table tbody tr { @apply transition-colors hover:bg-slate-50/70; }
+  .card table thead tr:first-child .th:first-child { border-top-left-radius: 0; }
+  .card label > span:first-child { @apply text-slate-600; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-slate-500; }
+}
+
+/* the page's own headings inside cards stay tidy */
+.card > h2:first-child, .card > h3:first-child { margin-bottom: 0.75rem; }
+.card.p-0 > h2:first-child { margin: 0; }
+table .text-right { font-variant-numeric: tabular-nums; }
+@media print { aside, header, nav, .no-print { display: none !important; } .lg\:pl-72 { padding-left: 0 !important; } }

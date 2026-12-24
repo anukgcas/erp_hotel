@@ -16,7 +16,7 @@ const dec = (v: { toString(): string } | null | undefined) => new Decimal((v ?? 
 export async function dashboard(user: SessionUser, date = todayStr()) {
   const start = new Date(date + "T00:00:00+05:30"), end = new Date(iso(addDays(d(date), 1)) + "T00:00:00+05:30");
   const monthStart = date.slice(0, 8) + "01";
-  const [daily, pending, alerts] = await Promise.all([dailyReport(date), pendingFor(user), prisma.alert.findMany({ where: { status: { not: "ACCEPTED" } }, orderBy: [{ severity: "asc" }, { createdAt: "desc" }], take: 8 })]);
+  const [daily, pending, alerts] = await Promise.all([dailyReport(date), pendingFor(user), prisma.alert.findMany({ where: { status: { not: "ACCEPTED" } }, orderBy: { createdAt: "desc" }, take: 60 })]);
 
   const [mismatch, unmatchedBank, overdueTasks, lateTasks, escalatedTickets, unreviewedOutages, openHandovers, openCases, expiringDocs] = await Promise.all([
     prisma.vendorInvoice.count({ where: { status: "MISMATCH" } }),
@@ -45,7 +45,7 @@ export async function dashboard(user: SessionUser, date = todayStr()) {
 
   const revenue = { rooms: daily.roomRevenue, restaurant: daily.restaurantSales, bar: daily.barSales, rent: rentToday };
   return {
-    date, alerts,
+    date, alerts: [...alerts].sort((a, b) => ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[a.severity] - ({ HIGH: 0, MEDIUM: 1, LOW: 2 } as Record<string, number>)[b.severity]),
     attention: { approvals: pending.length, invoiceMismatches: mismatch, unmatchedBankLines: unmatchedBank, overdueTasks, tasksToCheck: lateTasks, escalatedFaults: escalatedTickets, overdueRent: rentOverdue.length, outagesToReview: unreviewedOutages, handoversWaiting: openHandovers, openCases, documentsExpiring: expiringDocs },
     revenue: { ...revenue, total: Object.values(revenue).reduce((a, v) => a.plus(v), D0) },
     rooms: { occupancyPct: daily.occupancyPct, arr: daily.arr, revPar: daily.revPar, sold: daily.roomsSold, total: daily.totalRooms, arrivals: daily.arrivals, departures: daily.departures },

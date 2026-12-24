@@ -8,42 +8,20 @@ import { openAlertCount } from "@/core/alerts";
 import { ConnBanner } from "./ConnBanner";
 import { logoutAction, setLocaleAction } from "@/app/actions";
 
-const NAV: { href: string; key: any; perm?: string }[] = [
-  { href: "/", key: "dashboard" },
-  { href: "/frontoffice", key: "frontoffice", perm: "fo:view" },
-  { href: "/shift", key: "shift", perm: "cash:shift" },
-  { href: "/ota", key: "ota", perm: "ota:view" },
-  { href: "/housekeeping", key: "housekeeping", perm: "hk:view" },
-  { href: "/maintenance", key: "maintenance", perm: "maint:report" },
-  { href: "/restaurant", key: "restaurant", perm: "rest:order" },
-  { href: "/bar", key: "bar", perm: "bar:operate" },
-  { href: "/kds/REST", key: "kitchen", perm: "kds:view" },
-  { href: "/stock", key: "stock", perm: "stock:view" },
-  { href: "/menu", key: "menu", perm: "rest:manage" },
-  { href: "/tasks", key: "tasks", perm: "tasks:do" },
-  { href: "/messages", key: "messages", perm: "msg:use" },
-  { href: "/crm", key: "crm", perm: "crm:view" },
-  { href: "/cases", key: "cases", perm: "cases:log" },
-  { href: "/documents", key: "documents", perm: "docs:view" },
-  { href: "/purchase", key: "purchase", perm: "purchase:view" },
-  { href: "/accounts", key: "accounts", perm: "acc:view" },
-  { href: "/rentals", key: "rentals", perm: "rent:view" },
-  { href: "/maintenance/equipment", key: "equipment", perm: "maint:equipment" },
-  { href: "/staff/leave", key: "myleave", perm: "self:requests" },
-  { href: "/staff/payslips", key: "payslips", perm: "self:requests" },
-  { href: "/alerts", key: "alerts", perm: "alerts:view" },
-  { href: "/reconcile", key: "reconcile", perm: "reconcile:manage" },
-  { href: "/reports", key: "reports", perm: "reports:view" },
-  { href: "/approvals", key: "approvals", perm: "approvals:view" },
-  { href: "/rooms", key: "rooms", perm: "rooms:view" },
-  { href: "/items", key: "items", perm: "items:view" },
-  { href: "/staff", key: "staff", perm: "staff:view" },
-  { href: "/import", key: "import", perm: "import:run" },
-  { href: "/audit", key: "audit", perm: "audit:view" },
-  { href: "/admin/users", key: "users", perm: "admin:users:manage" },
-  { href: "/admin/roles", key: "roles", perm: "admin:roles:manage" },
-  { href: "/admin/settings", key: "settings", perm: "admin:settings:manage" },
-  { href: "/admin/approval-policies", key: "policies", perm: "admin:approvals:policy" },
+import { Sidebar, type NavGroup } from "./NavMenu";
+
+type Item = { href: string; key: string; perm?: string };
+const GROUPS: { key: string; icon: string; items: Item[] }[] = [
+  { key: "g_overview", icon: "home", items: [{ href: "/", key: "dashboard" }, { href: "/alerts", key: "alerts", perm: "alerts:view" }, { href: "/approvals", key: "approvals", perm: "approvals:view" }, { href: "/reports", key: "reports", perm: "reports:view" }, { href: "/reconcile", key: "reconcile", perm: "reconcile:manage" }] },
+  { key: "g_front", icon: "bed", items: [{ href: "/frontoffice", key: "frontoffice", perm: "fo:view" }, { href: "/shift", key: "shift", perm: "cash:shift" }, { href: "/ota", key: "ota", perm: "ota:view" }, { href: "/rooms", key: "rooms", perm: "rooms:view" }] },
+  { key: "g_food", icon: "food", items: [{ href: "/restaurant", key: "restaurant", perm: "rest:order" }, { href: "/bar", key: "bar", perm: "bar:operate" }, { href: "/kds/REST", key: "kitchen", perm: "kds:view" }, { href: "/menu", key: "menu", perm: "rest:manage" }] },
+  { key: "g_care", icon: "broom", items: [{ href: "/housekeeping", key: "housekeeping", perm: "hk:view" }, { href: "/maintenance", key: "maintenance", perm: "maint:report" }, { href: "/maintenance/equipment", key: "equipment", perm: "maint:equipment" }] },
+  { key: "g_stock", icon: "box", items: [{ href: "/purchase", key: "purchase", perm: "purchase:view" }, { href: "/stock", key: "stock", perm: "stock:view" }, { href: "/items", key: "items", perm: "items:view" }] },
+  { key: "g_money", icon: "chart", items: [{ href: "/accounts", key: "accounts", perm: "acc:view" }, { href: "/rentals", key: "rentals", perm: "rent:view" }] },
+  { key: "g_people", icon: "users", items: [{ href: "/tasks", key: "tasks", perm: "tasks:do" }, { href: "/messages", key: "messages", perm: "msg:use" }, { href: "/cases", key: "cases", perm: "cases:log" }, { href: "/staff", key: "staff", perm: "staff:view" }, { href: "/staff/leave", key: "myleave", perm: "self:requests" }, { href: "/staff/payslips", key: "payslips", perm: "self:requests" }] },
+  { key: "g_guests", icon: "heart", items: [{ href: "/crm", key: "crm", perm: "crm:view" }, { href: "/crm/offers", key: "offers", perm: "crm:offers" }] },
+  { key: "g_records", icon: "folder", items: [{ href: "/documents", key: "documents", perm: "docs:view" }, { href: "/import", key: "import", perm: "import:run" }, { href: "/audit", key: "audit", perm: "audit:view" }] },
+  { key: "g_admin", icon: "cog", items: [{ href: "/admin/users", key: "users", perm: "admin:users:manage" }, { href: "/admin/roles", key: "roles", perm: "admin:roles:manage" }, { href: "/admin/settings", key: "settings", perm: "admin:settings:manage" }, { href: "/admin/approval-policies", key: "policies", perm: "admin:approvals:policy" }] },
 ];
 
 export async function Shell({ user, title, children, err, ok }: { user: SessionUser; title: string; children: React.ReactNode; err?: string; ok?: string }) {
@@ -51,37 +29,49 @@ export async function Shell({ user, title, children, err, ok }: { user: SessionU
   const st = await getConnectivity();
   const unreviewed = await prisma.outage.count({ where: { endedAt: { not: null }, reviewedAt: null } });
   const alerts = can(user, "alerts:view") ? await openAlertCount() : 0;
+  const groups: NavGroup[] = GROUPS.map((g) => ({ key: g.key, label: t(g.key as any), icon: g.icon, items: g.items.filter((i) => !i.perm || can(user, i.perm)).map((i) => ({ href: i.href, label: t(i.key as any), badge: i.key === "alerts" && alerts > 0 ? alerts : undefined })) })).filter((g) => g.items.length > 0);
+  const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div>
-    <ConnBanner initial={{ online: st.online, otaWaiting: 0, alerts, unreviewed }} />
-    <div className="min-h-screen md:flex">
-      <aside className="border-b border-slate-200 bg-white md:min-h-screen md:w-60 md:border-b-0 md:border-r">
-        <div className="flex items-center justify-between p-4 md:block">
-          <div className="text-lg font-bold">RR Residency</div>
-          <div className="text-xs text-slate-500">{user.name}</div>
-        </div>
-        <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:overflow-visible">
-          {NAV.filter((n) => !n.perm || can(user, n.perm)).map((n) => (
-            <Link key={n.href} href={n.href} className="whitespace-nowrap rounded-lg px-3 py-3 text-sm font-medium hover:bg-slate-100">{t(n.key)}{n.key === "alerts" && alerts > 0 ? <span className="ml-2 rounded-full bg-red-600 px-2 text-xs text-white">{alerts}</span> : null}</Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2 p-3">
-          <form action={setLocaleAction}>
-            <select name="locale" defaultValue={user.locale} className="min-h-10 rounded border border-slate-300 px-2 text-sm" aria-label="Language">
-              <option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option>
-            </select>
-            <button className="ml-1 text-sm underline">Set</button>
-          </form>
-          <form action={logoutAction}><button className="text-sm underline">{t("logout")}</button></form>
-        </div>
-      </aside>
-      <main className="flex-1 p-4 md:p-8">
-        <h1 className="mb-4 text-2xl font-bold">{title}</h1>
-        {err && <div role="alert" className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-red-800">{err}</div>}
-        {ok && <div className="mb-4 rounded-lg border border-green-300 bg-green-50 p-3 text-green-800">{ok}</div>}
-        {children}
-      </main>
+      <ConnBanner initial={{ online: st.online, otaWaiting: 0, alerts, unreviewed }} />
+      <Sidebar groups={groups} brand="RR Residency" sub="Hotel management" />
+      <div className="lg:pl-72">
+        <header className="sticky top-0 z-10 hidden items-center justify-between border-b border-slate-200 bg-white/90 px-8 py-3 backdrop-blur lg:flex">
+          <div className="text-sm text-slate-500">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}</div>
+          <UserMenu user={user} initials={initials} alerts={alerts} logout={t("logout")} />
+        </header>
+        <main className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
+            <div className="lg:hidden"><UserMenu user={user} initials={initials} alerts={alerts} logout={t("logout")} /></div>
+          </div>
+          {err && <div role="alert" className="mb-5 flex gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-red-800"><span aria-hidden className="font-bold">!</span><span>{err}</span></div>}
+          {ok && <div role="status" className="mb-5 flex gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-green-800"><span aria-hidden className="font-bold">✓</span><span>{ok}</span></div>}
+          {children}
+        </main>
+      </div>
     </div>
+  );
+}
+
+function UserMenu({ user, initials, alerts, logout }: { user: SessionUser; initials: string; alerts: number; logout: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      {alerts > 0 && <Link href="/alerts" className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label={alerts + " alerts"}><svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0" /></svg><span className="absolute -right-0.5 -top-0.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">{alerts}</span></Link>}
+      <details className="relative">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 hover:bg-slate-50">
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-900 text-sm font-bold text-white">{initials}</span>
+          <span className="text-sm font-medium">{user.name}</span>
+        </summary>
+        <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl">
+          <div className="mb-3 border-b border-slate-100 pb-3"><div className="font-semibold">{user.name}</div><div className="text-xs text-slate-500">@{user.username}</div></div>
+          <form action={setLocaleAction} className="mb-3 flex items-center gap-2">
+            <select name="locale" defaultValue={user.locale} className="min-h-10 flex-1 rounded-lg border border-slate-300 px-2 text-sm" aria-label="Language"><option value="en">English</option><option value="ta">தமிழ்</option><option value="hi">हिन्दी</option></select>
+            <button className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">Set</button>
+          </form>
+          <form action={logoutAction}><button className="w-full rounded-lg bg-slate-900 px-3 py-2.5 text-sm font-medium text-white hover:bg-slate-700">{logout}</button></form>
+        </div>
+      </details>
     </div>
   );
 }

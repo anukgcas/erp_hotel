@@ -36,5 +36,16 @@
  "tasks": "Tasks",
  "messages": "Messages",
  "cases": "Complaints",
- "documents": "Documents"
+ "documents": "Documents",
+ "g_overview": "Overview",
+ "g_front": "Front desk",
+ "g_food": "Restaurant and bar",
+ "g_care": "Housekeeping and repairs",
+ "g_stock": "Purchase and stock",
+ "g_money": "Money",
+ "g_people": "People and work",
+ "g_guests": "Guests and offers",
+ "g_records": "Records",
+ "g_admin": "Settings and users",
+ "offers": "Offers"
 }
