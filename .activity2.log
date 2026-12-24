@@ -1,0 +1,6 @@
+  FAIL past stays (checked out): A chosen room is not free for those dates
+  FAIL restaurant bill posted to a room:           }         }) Argument `id` must not be null.
+  ok   purchase requests, orders, goods and invoices
+  FAIL expenses, bank, loan, budget, receipts: That is more than the company owes
+  ok   payroll for last month
+failures: 3

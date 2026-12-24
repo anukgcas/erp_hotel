@@ -47,7 +47,7 @@ export async function generateTasks(dateStr = todayStr()) {
     if (t.frequency === "MONTHLY" && t.monthDay !== dom) continue;
     if (await prisma.task.findUnique({ where: { templateId_date: { templateId: t.id, date: d(dateStr) } } })) continue;
     const assigneeId = await pickAssignee(t.departmentId, dateStr);
-    const task = await prisma.$transaction(async (tx) => tx.task.create({ data: { number: await nextNo(tx, "seq_task", "TK"), templateId: t.id, departmentId: t.departmentId, title: t.title, date: d(dateStr), dueAt: at(dateStr, t.dueTime), assigneeId, items: (t.items as Item[]).map((i) => ({ text: i.text, done: false })), photoRequired: t.photoRequired, createdById: "system" } }));
+    const task = await prisma.$transaction(async (tx) => tx.task.create({ data: { number: await nextNo(tx, "seq_task", "TS"), templateId: t.id, departmentId: t.departmentId, title: t.title, date: d(dateStr), dueAt: at(dateStr, t.dueTime), assigneeId, items: (t.items as Item[]).map((i) => ({ text: i.text, done: false })), photoRequired: t.photoRequired, createdById: "system" } }));
     if (assigneeId) await systemNotify(assigneeId, `New task for you: ${task.title}, due ${t.dueTime}.`);
     else await prisma.$transaction((tx) => raiseAlert(tx, { type: "TASK_UNASSIGNED", severity: "LOW", title: `No one is rostered to do "${task.title}" today`, detail: "Plan the roster or give the task to someone.", entityType: "Task", entityId: task.id, dedupeKey: `task-unassigned:${task.id}` }));
     made++;
@@ -61,7 +61,7 @@ export async function addTask(who: Who, t: { title: string; departmentId: string
   const items = t.items.map((x) => x.trim()).filter(Boolean).map((text) => ({ text, done: false }));
   if (!items.length) items.push({ text: t.title.trim(), done: false });
   const task = await prisma.$transaction(async (tx) => {
-    const row = await tx.task.create({ data: { number: await nextNo(tx, "seq_task", "TK"), departmentId: t.departmentId, title: t.title.trim(), date: d(iso(due)), dueAt: due, assigneeId: t.assigneeId || null, items, photoRequired: !!t.photoRequired, createdById: who.id } });
+    const row = await tx.task.create({ data: { number: await nextNo(tx, "seq_task", "TS"), departmentId: t.departmentId, title: t.title.trim(), date: d(iso(due)), dueAt: due, assigneeId: t.assigneeId || null, items, photoRequired: !!t.photoRequired, createdById: who.id } });
     await audit(tx, who, { action: "task.create", entity: "Task", entityId: row.id, newValue: { title: row.title, assigneeId: row.assigneeId } });
     return row;
   });
