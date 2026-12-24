@@ -8,3 +8,4 @@ next-env.d.ts
 .test-uploads
 uploads
 .dev.log
+.activity*.log
