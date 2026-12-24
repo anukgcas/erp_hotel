@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Security ----------
+model User {
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  name               String
+  email              String?
+  passwordHash       String
+  active             Boolean  @default(true)
+  locale             String   @default("en")
+  mustChangePassword Boolean  @default(false)
+  failedLogins       Int      @default(0)
+  lockedUntil        DateTime?
+  createdAt          DateTime @default(now())
+  roles              UserRole[]
+  sessions           Session[]
+  employee           Employee?
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  name        String
+  description String?
+  system      Boolean  @default(false)
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  key         String @id
+  description String
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId        String
+  permissionKey String
+  role          Role       @relation(fields: [roleId], references: [id])
+  permission    Permission @relation(fields: [permissionKey], references: [key])
+  @@id([roleId, permissionKey])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+  @@id([userId, roleId])
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  @@index([userId])
+}
+
+// ---------- Admin settings ----------
+model Setting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+}
+
+model SettingHistory {
+  id        BigInt   @id @default(autoincrement())
+  key       String
+  oldValue  Json?
+  newValue  Json
+  changedBy String?
+  changedAt DateTime @default(now())
+  @@index([key])
+}
+
+// ---------- Activity log (append-only, hash-chained; see migration SQL) ----------
+model ActivityLog {
+  id        BigInt   @id @default(autoincrement())
+  at        DateTime @default(now())
+  actorId   String?
+  actorName String?
+  action    String
+  entity    String
+  entityId  String?
+  oldValue  Json?
+  newValue  Json?
+  reason    String?
+  prevHash  String   @default("")
+  hash      String   @default("")
+  @@index([entity, entityId])
+  @@index([actorId])
+}
+
+// ---------- Approvals ----------
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model ApprovalPolicy {
+  id         String   @id @default(cuid())
+  actionType String   @unique
+  name       String
+  active     Boolean  @default(true)
+  levels     ApprovalPolicyLevel[]
+}
+
+// A level applies when the request amount >= minAmount (null = always).
+model ApprovalPolicyLevel {
+  id             String         @id @default(cuid())
+  policyId       String
+  level          Int
+  minAmount      Decimal?       @db.Decimal(14, 2)
+  approverRoleKey String
+  policy         ApprovalPolicy @relation(fields: [policyId], references: [id])
+  @@unique([policyId, level])
+}
+
+model ApprovalRequest {
+  id            String         @id @default(cuid())
+  actionType    String
+  entityType    String?
+  entityId      String?
+  amount        Decimal?       @db.Decimal(14, 2)
+  reason        String
+  payload       Json?
+  status        ApprovalStatus @default(PENDING)
+  requestedById String
+  createdAt     DateTime       @default(now())
+  decidedAt     DateTime?
+  steps         ApprovalStep[]
+  @@index([status])
+}
+
+model ApprovalStep {
+  id              String         @id @default(cuid())
+  requestId       String
+  level           Int
+  approverRoleKey String
+  status          ApprovalStatus @default(PENDING)
+  decidedById     String?
+  decidedAt       DateTime?
+  comment         String?
+  request         ApprovalRequest @relation(fields: [requestId], references: [id])
+  @@unique([requestId, level])
+}
+
+// ---------- Master data ----------
+model Department {
+  id        String     @id @default(cuid())
+  code      String     @unique
+  name      String
+  employees Employee[]
+}
+
+model RoomType {
+  id       String @id @default(cuid())
+  code     String @unique
+  name     String
+  baseRate Decimal @db.Decimal(12, 2)
+  capacity Int    @default(2)
+  rooms    Room[]
+}
+
+model Room {
+  id       String   @id @default(cuid())
+  number   String   @unique
+  floor    Int      @default(0)
+  typeId   String
+  active   Boolean  @default(true)
+  notes    String?
+  type     RoomType @relation(fields: [typeId], references: [id])
+}
+
+model ItemCategory {
+  id    String @id @default(cuid())
+  code  String @unique
+  name  String
+  items Item[]
+}
+
+model Unit {
+  id    String @id @default(cuid())
+  code  String @unique // e.g. ml, pcs, kg
+  name  String
+  items Item[]
+}
+
+model Item {
+  id           String       @id @default(cuid())
+  code         String       @unique
+  name         String
+  categoryId   String
+  unitId       String
+  cost         Decimal      @default(0) @db.Decimal(14, 2)
+  reorderLevel Decimal      @default(0) @db.Decimal(14, 3)
+  isLiquor     Boolean      @default(false)
+  active       Boolean      @default(true)
+  category     ItemCategory @relation(fields: [categoryId], references: [id])
+  unit         Unit         @relation(fields: [unitId], references: [id])
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  LEFT
+}
+
+model Employee {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  name          String
+  phone         String?
+  designation   String?
+  departmentId  String?
+  joinDate      DateTime?
+  status        EmployeeStatus @default(ACTIVE)
+  monthlySalary Decimal?       @db.Decimal(12, 2) // visible only with staff:salary:view
+  userId        String?        @unique
+  department    Department?    @relation(fields: [departmentId], references: [id])
+  user          User?          @relation(fields: [userId], references: [id])
+}
+
+// ---------- CSV import ----------
+model ImportBatch {
+  id          String   @id @default(cuid())
+  kind        String
+  filename    String?
+  status      String   // DRY_RUN | COMMITTED
+  totalRows   Int
+  okRows      Int
+  errorRows   Int
+  createdById String
+  createdAt   DateTime @default(now())
+  errors      ImportRowError[]
+}
+
+model ImportRowError {
+  id      String      @id @default(cuid())
+  batchId String
+  rowNo   Int
+  message String
+  raw     Json?
+  batch   ImportBatch @relation(fields: [batchId], references: [id])
+}

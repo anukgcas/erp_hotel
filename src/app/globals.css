@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .btn { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-slate-900 px-5 text-base font-medium text-white hover:bg-slate-700; }
+  .btn-sec { @apply inline-flex min-h-12 items-center justify-center rounded-lg border border-slate-300 bg-white px-5 text-base font-medium text-slate-900 hover:bg-slate-100; }
+  .btn-danger { @apply inline-flex min-h-12 items-center justify-center rounded-lg bg-red-700 px-5 text-base font-medium text-white hover:bg-red-600; }
+  .inp { @apply min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base; }
+  .card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm; }
+  .th { @apply px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .td { @apply border-t border-slate-100 px-3 py-2 text-sm; }
+}
