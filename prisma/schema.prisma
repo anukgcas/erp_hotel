@@ -9,34 +9,34 @@ datasource db {
 
 // ---------- Security ----------
 model User {
-  id                 String   @id @default(cuid())
-  username           String   @unique
+  id                 String     @id @default(cuid())
+  username           String     @unique
   name               String
   email              String?
   passwordHash       String
-  active             Boolean  @default(true)
-  locale             String   @default("en")
-  mustChangePassword Boolean  @default(false)
-  failedLogins       Int      @default(0)
+  active             Boolean    @default(true)
+  locale             String     @default("en")
+  mustChangePassword Boolean    @default(false)
+  failedLogins       Int        @default(0)
   lockedUntil        DateTime?
-  createdAt          DateTime @default(now())
+  createdAt          DateTime   @default(now())
   roles              UserRole[]
   sessions           Session[]
   employee           Employee?
 }
 
 model Role {
-  id          String   @id @default(cuid())
-  key         String   @unique
+  id          String           @id @default(cuid())
+  key         String           @unique
   name        String
   description String?
-  system      Boolean  @default(false)
+  system      Boolean          @default(false)
   permissions RolePermission[]
   users       UserRole[]
 }
 
 model Permission {
-  key         String @id
+  key         String           @id
   description String
   roles       RolePermission[]
 }
@@ -46,14 +46,16 @@ model RolePermission {
   permissionKey String
   role          Role       @relation(fields: [roleId], references: [id])
   permission    Permission @relation(fields: [permissionKey], references: [key])
+
   @@id([roleId, permissionKey])
 }
 
 model UserRole {
   userId String
   roleId String
-  user   User @relation(fields: [userId], references: [id])
-  role   Role @relation(fields: [roleId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
   @@id([userId, roleId])
 }
 
@@ -63,6 +65,7 @@ model Session {
   expiresAt DateTime
   createdAt DateTime @default(now())
   user      User     @relation(fields: [userId], references: [id])
+
   @@index([userId])
 }
 
@@ -81,6 +84,7 @@ model SettingHistory {
   newValue  Json
   changedBy String?
   changedAt DateTime @default(now())
+
   @@index([key])
 }
 
@@ -98,6 +102,7 @@ model ActivityLog {
   reason    String?
   prevHash  String   @default("")
   hash      String   @default("")
+
   @@index([entity, entityId])
   @@index([actorId])
 }
@@ -111,21 +116,22 @@ enum ApprovalStatus {
 }
 
 model ApprovalPolicy {
-  id         String   @id @default(cuid())
-  actionType String   @unique
+  id         String                @id @default(cuid())
+  actionType String                @unique
   name       String
-  active     Boolean  @default(true)
+  active     Boolean               @default(true)
   levels     ApprovalPolicyLevel[]
 }
 
 // A level applies when the request amount >= minAmount (null = always).
 model ApprovalPolicyLevel {
-  id             String         @id @default(cuid())
-  policyId       String
-  level          Int
-  minAmount      Decimal?       @db.Decimal(14, 2)
+  id              String         @id @default(cuid())
+  policyId        String
+  level           Int
+  minAmount       Decimal?       @db.Decimal(14, 2)
   approverRoleKey String
-  policy         ApprovalPolicy @relation(fields: [policyId], references: [id])
+  policy          ApprovalPolicy @relation(fields: [policyId], references: [id])
+
   @@unique([policyId, level])
 }
 
@@ -142,19 +148,21 @@ model ApprovalRequest {
   createdAt     DateTime       @default(now())
   decidedAt     DateTime?
   steps         ApprovalStep[]
+
   @@index([status])
 }
 
 model ApprovalStep {
-  id              String         @id @default(cuid())
+  id              String          @id @default(cuid())
   requestId       String
   level           Int
   approverRoleKey String
-  status          ApprovalStatus @default(PENDING)
+  status          ApprovalStatus  @default(PENDING)
   decidedById     String?
   decidedAt       DateTime?
   comment         String?
   request         ApprovalRequest @relation(fields: [requestId], references: [id])
+
   @@unique([requestId, level])
 }
 
@@ -167,22 +175,33 @@ model Department {
 }
 
 model RoomType {
-  id       String @id @default(cuid())
-  code     String @unique
+  id       String  @id @default(cuid())
+  code     String  @unique
   name     String
   baseRate Decimal @db.Decimal(12, 2)
-  capacity Int    @default(2)
+  capacity Int     @default(2)
   rooms    Room[]
 }
 
+enum HkStatus {
+  DIRTY
+  CLEANING
+  INSPECTION
+  READY
+}
+
 model Room {
-  id       String   @id @default(cuid())
-  number   String   @unique
-  floor    Int      @default(0)
-  typeId   String
-  active   Boolean  @default(true)
-  notes    String?
-  type     RoomType @relation(fields: [typeId], references: [id])
+  id           String        @id @default(cuid())
+  hkStatus     HkStatus      @default(READY)
+  holds        RoomHold[]
+  bookingRooms BookingRoom[]
+  tickets      Ticket[]
+  number       String        @unique
+  floor        Int           @default(0)
+  typeId       String
+  active       Boolean       @default(true)
+  notes        String?
+  type         RoomType      @relation(fields: [typeId], references: [id])
 }
 
 model ItemCategory {
@@ -229,21 +248,22 @@ model Employee {
   status        EmployeeStatus @default(ACTIVE)
   monthlySalary Decimal?       @db.Decimal(12, 2) // visible only with staff:salary:view
   userId        String?        @unique
+  biometricId   String?        @unique // the number this person has on the attendance device
   department    Department?    @relation(fields: [departmentId], references: [id])
   user          User?          @relation(fields: [userId], references: [id])
 }
 
 // ---------- CSV import ----------
 model ImportBatch {
-  id          String   @id @default(cuid())
+  id          String           @id @default(cuid())
   kind        String
   filename    String?
-  status      String   // DRY_RUN | COMMITTED
+  status      String // DRY_RUN | COMMITTED
   totalRows   Int
   okRows      Int
   errorRows   Int
   createdById String
-  createdAt   DateTime @default(now())
+  createdAt   DateTime         @default(now())
   errors      ImportRowError[]
 }
 
@@ -254,4 +274,1407 @@ model ImportRowError {
   message String
   raw     Json?
   batch   ImportBatch @relation(fields: [batchId], references: [id])
+}
+
+// =====================================================================
+// STAGE 2
+// =====================================================================
+
+// ---------- Guests, corporate, rates ----------
+model Guest {
+  id              String    @id @default(cuid())
+  name            String
+  phone           String?
+  email           String?
+  idType          String?
+  idNumber        String?
+  address         String?
+  whatsappConsent Boolean   @default(false) // consent for OFFERS only; booking confirmations are transactional
+  createdAt       DateTime  @default(now())
+  bookings        Booking[]
+
+  @@index([phone])
+}
+
+model CorporateAccount {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  contact     String?
+  creditLimit Decimal     @default(0) @db.Decimal(14, 2)
+  active      Boolean     @default(true)
+  bookings    Booking[]
+  rates       RatePrice[]
+}
+
+enum RateKind {
+  SEASON
+  COMPANY
+}
+
+model RatePrice {
+  id          String            @id @default(cuid())
+  roomTypeId  String
+  kind        RateKind
+  label       String
+  fromDate    DateTime          @db.Date
+  toDate      DateTime          @db.Date // inclusive
+  corporateId String?
+  rate        Decimal           @db.Decimal(12, 2)
+  active      Boolean           @default(true)
+  corporate   CorporateAccount? @relation(fields: [corporateId], references: [id])
+}
+
+// ---------- Bookings ----------
+enum BookingStatus {
+  BOOKED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+enum BookingSource {
+  DIRECT
+  WALK_IN
+  CORPORATE
+  OTA
+}
+
+model Booking {
+  id             String            @id @default(cuid())
+  ref            String            @unique
+  guestId        String
+  source         BookingSource
+  channelId      String?
+  externalRef    String?
+  corporateId    String?
+  status         BookingStatus     @default(BOOKED)
+  checkIn        DateTime          @db.Date
+  checkOut       DateTime          @db.Date
+  adults         Int               @default(1)
+  notes          String?
+  cancelReason   String?
+  cancelledAt    DateTime?
+  cancelledById  String?
+  actualCheckIn  DateTime?
+  actualCheckOut DateTime?
+  createdById    String?
+  createdAt      DateTime          @default(now())
+  guest          Guest             @relation(fields: [guestId], references: [id])
+  channel        Channel?          @relation(fields: [channelId], references: [id])
+  corporate      CorporateAccount? @relation(fields: [corporateId], references: [id])
+  rooms          BookingRoom[]
+  folio          Folio?
+
+  @@unique([channelId, externalRef])
+  @@index([status, checkIn])
+}
+
+model BookingRoom {
+  id         String    @id @default(cuid())
+  bookingId  String
+  roomId     String
+  rate       Decimal   @db.Decimal(12, 2) // first-night rate, for display
+  nightRates Json      @default("[]") // [{ date, rate }] frozen at booking time
+  active     Boolean   @default(true)
+  booking    Booking   @relation(fields: [bookingId], references: [id])
+  room       Room      @relation(fields: [roomId], references: [id])
+  hold       RoomHold?
+}
+
+enum HoldKind {
+  BOOKING
+  REPAIR
+}
+
+// One row per room per blocked date range. A database EXCLUDE constraint (see migration) makes
+// overlapping active holds on the same room impossible, so double-booking cannot happen.
+model RoomHold {
+  id            String       @id @default(cuid())
+  roomId        String
+  startDate     DateTime     @db.Date
+  endDate       DateTime     @db.Date // exclusive
+  kind          HoldKind
+  bookingRoomId String?      @unique
+  ticketId      String?
+  active        Boolean      @default(true)
+  room          Room         @relation(fields: [roomId], references: [id])
+  bookingRoom   BookingRoom? @relation(fields: [bookingRoomId], references: [id])
+}
+
+// ---------- Billing ----------
+enum FolioStatus {
+  OPEN
+  CLOSED
+}
+
+model Folio {
+  id                String      @id @default(cuid())
+  number            String      @unique
+  bookingId         String      @unique
+  status            FolioStatus @default(OPEN)
+  billToCorporateId String?
+  createdAt         DateTime    @default(now())
+  closedAt          DateTime?
+  booking           Booking     @relation(fields: [bookingId], references: [id])
+  lines             FolioLine[]
+  payments          Payment[]
+}
+
+enum LineKind {
+  ROOM
+  EXTRA
+  FOOD
+  BAR
+  DISCOUNT
+  ADJUSTMENT
+}
+
+// Append-only. A correction is a new line that reverses an earlier one.
+model FolioLine {
+  id             String   @id @default(cuid())
+  folioId        String
+  kind           LineKind
+  description    String
+  amount         Decimal  @db.Decimal(14, 2) // before tax; negative for discounts/reversals
+  taxAmount      Decimal  @default(0) @db.Decimal(14, 2)
+  serviceDate    DateTime @db.Date
+  sourceType     String?
+  sourceId       String?
+  reversesLineId String?  @unique
+  createdById    String?
+  createdAt      DateTime @default(now())
+  folio          Folio    @relation(fields: [folioId], references: [id])
+}
+
+enum PayMethod {
+  CASH
+  UPI
+  CARD
+  BANK
+  GATEWAY
+  CREDIT // billed to a corporate account
+}
+
+enum PayKind {
+  ADVANCE
+  SETTLEMENT
+  REFUND
+}
+
+// Append-only.
+model Payment {
+  id          String     @id @default(cuid())
+  receiptNo   String     @unique
+  kind        PayKind
+  method      PayMethod
+  amount      Decimal    @db.Decimal(14, 2)
+  folioId     String?
+  billId      String?
+  shiftId     String?
+  reference   String?
+  gatewayRef  String?
+  note        String?
+  createdById String?
+  createdAt   DateTime   @default(now())
+  folio       Folio?     @relation(fields: [folioId], references: [id])
+  bill        Bill?      @relation(fields: [billId], references: [id])
+  shift       CashShift? @relation(fields: [shiftId], references: [id])
+
+  @@index([shiftId])
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+model CashShift {
+  id             String      @id @default(cuid())
+  desk           String // FRONT_DESK | BAR | REST
+  userId         String
+  userName       String
+  openedAt       DateTime    @default(now())
+  openingFloat   Decimal     @default(0) @db.Decimal(14, 2)
+  status         ShiftStatus @default(OPEN)
+  closedAt       DateTime?
+  expectedCash   Decimal?    @db.Decimal(14, 2)
+  countedCash    Decimal?    @db.Decimal(14, 2)
+  variance       Decimal?    @db.Decimal(14, 2)
+  varianceReason String?
+  payments       Payment[]
+}
+
+// ---------- Alerts ----------
+enum AlertStatus {
+  OPEN
+  EXPLAINED
+  ACCEPTED
+}
+
+model Alert {
+  id            String      @id @default(cuid())
+  type          String
+  severity      String      @default("MEDIUM") // LOW | MEDIUM | HIGH
+  title         String
+  detail        String?
+  entityType    String?
+  entityId      String?
+  dedupeKey     String?     @unique
+  ownerRole     String      @default("owner")
+  status        AlertStatus @default(OPEN)
+  explanation   String?
+  explainedById String?
+  explainedAt   DateTime?
+  acceptedById  String?
+  acceptedAt    DateTime?
+  createdAt     DateTime    @default(now())
+
+  @@index([status])
+}
+
+// ---------- External systems: outbox + mocks + connectivity ----------
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// Everything that needs the internet is queued here and retried: OTA updates, WhatsApp, gateway calls.
+model Outbox {
+  id            String       @id @default(cuid())
+  kind          String // OTA_PUSH | WHATSAPP
+  target        String? // channel code, phone, ...
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  lastError     String?
+  createdAt     DateTime     @default(now())
+  sentAt        DateTime?
+  nextAttemptAt DateTime     @default(now())
+  dedupeKey     String?      @unique
+
+  @@index([status, kind])
+}
+
+// Stand-in for the real OTA / WhatsApp / payment gateway until real access is provided.
+model MockExternal {
+  id        BigInt   @id @default(autoincrement())
+  system    String // ota | whatsapp | gateway
+  direction String // OUT (we sent) | IN (to be pulled by us)
+  target    String?
+  kind      String
+  payload   Json
+  consumed  Boolean  @default(false)
+  at        DateTime @default(now())
+
+  @@index([system, direction, consumed])
+}
+
+model ConnectivityState {
+  id            Int      @id @default(1)
+  online        Boolean  @default(true)
+  since         DateTime @default(now())
+  lastCheckedAt DateTime @default(now())
+}
+
+model Outage {
+  id           String    @id @default(cuid())
+  startedAt    DateTime
+  endedAt      DateTime?
+  reviewedAt   DateTime?
+  reviewedById String?
+  notes        String?
+}
+
+// ---------- Online Booking Manager ----------
+model Channel {
+  id       String           @id @default(cuid())
+  code     String           @unique
+  name     String
+  active   Boolean          @default(true)
+  adapter  String           @default("mock")
+  lastOkAt DateTime?
+  bookings Booking[]
+  roomMaps ChannelRoomMap[]
+}
+
+model ChannelRoomMap {
+  channelId      String
+  roomTypeId     String
+  externalRoomId String
+  channel        Channel @relation(fields: [channelId], references: [id])
+
+  @@id([channelId, roomTypeId])
+}
+
+// Per channel / room type / date overrides: rate and "close sales", plus a cap on rooms offered.
+model ChannelInventory {
+  channelId  String
+  roomTypeId String
+  date       DateTime @db.Date
+  rate       Decimal? @db.Decimal(12, 2)
+  closed     Boolean  @default(false)
+  maxOffer   Int?
+
+  @@id([channelId, roomTypeId, date])
+}
+
+// Append-only history of every price/closure change and who made it.
+model ChannelRateChange {
+  id            BigInt   @id @default(autoincrement())
+  channelId     String
+  roomTypeId    String
+  date          DateTime @db.Date
+  oldRate       Decimal? @db.Decimal(12, 2)
+  newRate       Decimal? @db.Decimal(12, 2)
+  oldClosed     Boolean
+  newClosed     Boolean
+  changedById   String?
+  changedByName String?
+  at            DateTime @default(now())
+}
+
+// ---------- Housekeeping ----------
+enum HkTaskType {
+  CHECKOUT_CLEAN
+  STAY_CLEAN
+  PUBLIC_AREA
+}
+
+enum HkTaskStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  DONE
+  APPROVED
+}
+
+model HkTask {
+  id             String       @id @default(cuid())
+  type           HkTaskType
+  roomId         String?
+  area           String?
+  date           DateTime     @db.Date
+  status         HkTaskStatus @default(PENDING)
+  assigneeId     String?
+  assignedAt     DateTime?
+  startedAt      DateTime?
+  doneAt         DateTime?
+  inspectedById  String?
+  inspectedAt    DateTime?
+  inspectionNote String?
+  checklistRunId String?
+  createdAt      DateTime     @default(now())
+
+  @@index([status, date])
+}
+
+model ChecklistTemplate {
+  id    String         @id @default(cuid())
+  key   String         @unique
+  name  String
+  items Json // [{ text, photoRequired }]
+  runs  ChecklistRun[]
+}
+
+model ChecklistRun {
+  id          String            @id @default(cuid())
+  templateId  String
+  subjectType String
+  subjectId   String
+  userId      String
+  answers     Json // [{ idx, done, attachmentId? }]
+  completedAt DateTime?
+  createdAt   DateTime          @default(now())
+  template    ChecklistTemplate @relation(fields: [templateId], references: [id])
+}
+
+model Attachment {
+  id           String   @id @default(cuid())
+  path         String
+  mime         String
+  size         Int
+  entityType   String
+  entityId     String
+  uploadedById String
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
+
+model HkOccupancyCount {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  session     Int
+  roomId      String
+  occupied    Boolean
+  countedById String
+  at          DateTime @default(now())
+
+  @@unique([date, session, roomId])
+}
+
+model LinenItem {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  movements LinenMovement[]
+}
+
+enum LinenKind {
+  SENT
+  RETURNED
+  DAMAGED
+  MISSING
+}
+
+// Append-only.
+model LinenMovement {
+  id          String    @id @default(cuid())
+  linenItemId String
+  kind        LinenKind
+  qty         Int
+  note        String?
+  byId        String
+  at          DateTime  @default(now())
+  item        LinenItem @relation(fields: [linenItemId], references: [id])
+}
+
+model PublicArea {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  active Boolean @default(true)
+}
+
+// ---------- Maintenance (basic) ----------
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  FIXED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Ticket {
+  id              String       @id @default(cuid())
+  number          String       @unique
+  title           String
+  description     String?
+  location        String?
+  roomId          String?
+  priority        Priority     @default(MEDIUM)
+  status          TicketStatus @default(OPEN)
+  reportedById    String
+  assignedToId    String?
+  targetAt        DateTime?
+  offSale         Boolean      @default(false)
+  equipmentId     String?
+  departmentId    String?
+  escalationLevel Int          @default(0)
+  escalatedAt     DateTime?
+  workDone        String?
+  partsUsed       String?
+  cost            Decimal?     @db.Decimal(14, 2)
+  fixedAt         DateTime?
+  closedAt        DateTime?
+  createdAt       DateTime     @default(now())
+  room            Room?        @relation(fields: [roomId], references: [id])
+
+  @@index([status])
+}
+
+// ---------- Stock (minimal ledger; Purchase module arrives in Stage 3) ----------
+enum StockLoc {
+  WAREHOUSE
+  BAR
+  HOUSEKEEPING
+  TRANSIT
+}
+
+// Append-only. Stock on hand = sum of qty per item and location.
+model StockLedger {
+  id       BigInt   @id @default(autoincrement())
+  itemId   String
+  location StockLoc
+  qty      Decimal  @db.Decimal(14, 3)
+  reason   String
+  refType  String?
+  refId    String?
+  note     String?
+  byId     String?
+  at       DateTime @default(now())
+
+  @@index([itemId, location])
+}
+
+model StockTransfer {
+  id           String              @id @default(cuid())
+  number       String              @unique
+  status       String              @default("SENT") // SENT | RECEIVED | DISCREPANCY
+  sentById     String
+  sentAt       DateTime            @default(now())
+  receivedById String?
+  receivedAt   DateTime?
+  note         String?
+  lines        StockTransferLine[]
+}
+
+model StockTransferLine {
+  id          String        @id @default(cuid())
+  transferId  String
+  itemId      String
+  sentQty     Decimal       @db.Decimal(14, 3)
+  receivedQty Decimal?      @db.Decimal(14, 3)
+  transfer    StockTransfer @relation(fields: [transferId], references: [id])
+}
+
+// Weighing data for open liquor bottles.
+model LiquorSpec {
+  itemId        String  @id
+  bottleSizeMl  Decimal @db.Decimal(8, 2)
+  emptyWeightG  Decimal @db.Decimal(8, 2)
+  densityGPerMl Decimal @db.Decimal(6, 4)
+}
+
+// ---------- Restaurant, QR, bar ----------
+enum Outlet {
+  REST
+  BAR
+}
+
+model DiningTable {
+  id       String  @id @default(cuid())
+  outlet   Outlet
+  name     String
+  area     String?
+  seats    Int     @default(4)
+  posX     Int     @default(0)
+  posY     Int     @default(0)
+  reserved Boolean @default(false)
+  active   Boolean @default(true)
+  bills    Bill[]
+  orders   Order[]
+
+  @@unique([outlet, name])
+}
+
+model QrToken {
+  token   String  @id
+  kind    String // TABLE | ROOM
+  tableId String?
+  roomId  String?
+  active  Boolean @default(true)
+}
+
+model MenuItem {
+  id          String   @id @default(cuid())
+  outlet      Outlet
+  category    String
+  name        String
+  price       Decimal  @db.Decimal(12, 2)
+  taxKind     String   @default("food") // key used to look up tax rates in settings
+  isLiquor    Boolean  @default(false)
+  stockItemId String?
+  pourMl      Decimal? @db.Decimal(8, 2) // liquor: ml used per serving; for unit-counted drinks leave blank (1 unit)
+  soldOut     Boolean  @default(false)
+  active      Boolean  @default(true)
+
+  @@unique([outlet, name])
+}
+
+enum OrderStatus {
+  PENDING_CONFIRM
+  RECEIVED
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+model Order {
+  id            String       @id @default(cuid())
+  number        String       @unique
+  outlet        Outlet
+  billId        String?
+  tableId       String?
+  roomId        String?
+  source        String       @default("STAFF") // STAFF | GUEST_QR
+  status        OrderStatus  @default(PENDING_CONFIRM)
+  guestNote     String?
+  ageVerified   Boolean      @default(false)
+  createdById   String?
+  createdAt     DateTime     @default(now())
+  confirmedById String?
+  confirmedAt   DateTime?
+  cancelReason  String?
+  lines         OrderLine[]
+  bill          Bill?        @relation(fields: [billId], references: [id])
+  table         DiningTable? @relation(fields: [tableId], references: [id])
+
+  @@index([status, outlet])
+}
+
+model OrderLine {
+  id         String  @id @default(cuid())
+  orderId    String
+  menuItemId String
+  name       String
+  qty        Int
+  unitPrice  Decimal @db.Decimal(12, 2)
+  taxAmount  Decimal @default(0) @db.Decimal(14, 2)
+  note       String?
+  order      Order   @relation(fields: [orderId], references: [id])
+}
+
+enum BillStatus {
+  OPEN
+  SETTLED
+  ROOM_POSTED
+  MERGED
+}
+
+model Bill {
+  id            String           @id @default(cuid())
+  number        String           @unique
+  outlet        Outlet
+  tableId       String?
+  status        BillStatus       @default(OPEN)
+  billRequested Boolean          @default(false)
+  mergedIntoId  String?
+  createdAt     DateTime         @default(now())
+  closedAt      DateTime?
+  table         DiningTable?     @relation(fields: [tableId], references: [id])
+  orders        Order[]
+  payments      Payment[]
+  adjustments   BillAdjustment[]
+}
+
+// Approved discounts on a table/counter bill (append-only in practice: never edited).
+model BillAdjustment {
+  id        String   @id @default(cuid())
+  billId    String
+  amount    Decimal  @db.Decimal(14, 2) // negative = discount
+  reason    String
+  requestId String?
+  createdAt DateTime @default(now())
+  bill      Bill     @relation(fields: [billId], references: [id])
+}
+
+model BarDay {
+  id                  String            @id @default(cuid())
+  date                DateTime          @unique @db.Date
+  status              String            @default("OPEN") // OPEN | CLOSED
+  openedById          String
+  openedAt            DateTime          @default(now())
+  closedById          String?
+  closedAt            DateTime?
+  correctionRequestId String?
+  counts              BarCountLine[]
+  variances           BarVarianceLine[]
+}
+
+model BarCountLine {
+  id           String  @id @default(cuid())
+  barDayId     String
+  kind         String // OPENING | CLOSING
+  itemId       String
+  sealedUnits  Decimal @default(0) @db.Decimal(14, 3)
+  openWeightsG Json    @default("[]")
+  measured     Decimal @db.Decimal(14, 3) // ml for liquor, units otherwise
+  barDay       BarDay  @relation(fields: [barDayId], references: [id])
+
+  @@unique([barDayId, kind, itemId])
+}
+
+model BarVarianceLine {
+  id       String  @id @default(cuid())
+  barDayId String
+  itemId   String
+  opening  Decimal @db.Decimal(14, 3)
+  received Decimal @db.Decimal(14, 3)
+  sold     Decimal @db.Decimal(14, 3)
+  freeOut  Decimal @db.Decimal(14, 3)
+  wastage  Decimal @db.Decimal(14, 3)
+  expected Decimal @db.Decimal(14, 3)
+  counted  Decimal @db.Decimal(14, 3)
+  variance Decimal @db.Decimal(14, 3) // counted - expected; negative = missing
+  barDay   BarDay  @relation(fields: [barDayId], references: [id])
+
+  @@unique([barDayId, itemId])
+}
+
+model BarAdjustment {
+  id          String    @id @default(cuid())
+  kind        String // FREE | WASTAGE
+  itemId      String
+  qty         Decimal   @db.Decimal(14, 3)
+  reason      String
+  requestId   String?
+  appliedAt   DateTime?
+  createdById String
+  createdAt   DateTime  @default(now())
+}
+
+// =====================================================================================
+// STAGE 3: Purchase & Stores, Accounts, Rentals, Staff & Attendance, full Maintenance
+// =====================================================================================
+
+// ---------- Purchase & Stores ----------
+model Vendor {
+  id               String          @id @default(cuid())
+  code             String          @unique
+  name             String
+  contactName      String?
+  phone            String?
+  email            String?
+  gstin            String?
+  paymentTermsDays Int             @default(0)
+  notes            String?
+  active           Boolean         @default(true)
+  createdAt        DateTime        @default(now())
+  quotations       Quotation[]
+  orders           PurchaseOrder[]
+  invoices         VendorInvoice[]
+}
+
+enum MrStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ORDERED
+  CLOSED
+  CANCELLED
+}
+
+model MaterialRequest {
+  id                String                @id @default(cuid())
+  number            String                @unique
+  departmentId      String?
+  requestedById     String
+  requestedByName   String
+  reason            String
+  neededBy          DateTime?             @db.Date
+  status            MrStatus              @default(PENDING_APPROVAL)
+  approvalRequestId String?
+  createdAt         DateTime              @default(now())
+  lines             MaterialRequestLine[]
+  quotations        Quotation[]
+  orders            PurchaseOrder[]
+}
+
+model MaterialRequestLine {
+  id        String          @id @default(cuid())
+  requestId String
+  itemId    String
+  qty       Decimal         @db.Decimal(14, 3)
+  issuedQty Decimal         @default(0) @db.Decimal(14, 3)
+  request   MaterialRequest @relation(fields: [requestId], references: [id])
+}
+
+model Quotation {
+  id           String          @id @default(cuid())
+  requestId    String
+  vendorId     String
+  reference    String?
+  validUntil   DateTime?       @db.Date
+  note         String?
+  recordedById String
+  createdAt    DateTime        @default(now())
+  request      MaterialRequest @relation(fields: [requestId], references: [id])
+  vendor       Vendor          @relation(fields: [vendorId], references: [id])
+  lines        QuotationLine[]
+
+  @@unique([requestId, vendorId])
+}
+
+model QuotationLine {
+  id          String    @id @default(cuid())
+  quotationId String
+  itemId      String
+  qty         Decimal   @db.Decimal(14, 3)
+  unitPrice   Decimal   @db.Decimal(14, 2)
+  quotation   Quotation @relation(fields: [quotationId], references: [id])
+}
+
+enum PoStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  PARTIAL
+  RECEIVED
+  CANCELLED
+}
+
+model PurchaseOrder {
+  id                String              @id @default(cuid())
+  number            String              @unique
+  requestId         String?
+  vendorId          String
+  quotationId       String?
+  status            PoStatus            @default(PENDING_APPROVAL)
+  total             Decimal             @db.Decimal(14, 2)
+  notCheapestReason String?
+  expectedAt        DateTime?           @db.Date
+  createdById       String
+  createdAt         DateTime            @default(now())
+  request           MaterialRequest?    @relation(fields: [requestId], references: [id])
+  vendor            Vendor              @relation(fields: [vendorId], references: [id])
+  lines             PurchaseOrderLine[]
+  grns              Grn[]
+  invoices          VendorInvoice[]
+}
+
+model PurchaseOrderLine {
+  id          String        @id @default(cuid())
+  poId        String
+  itemId      String
+  qty         Decimal       @db.Decimal(14, 3)
+  unitPrice   Decimal       @db.Decimal(14, 2)
+  receivedQty Decimal       @default(0) @db.Decimal(14, 3)
+  po          PurchaseOrder @relation(fields: [poId], references: [id])
+}
+
+// Goods Receipt Note. Append-only.
+model Grn {
+  id             String        @id @default(cuid())
+  number         String        @unique
+  poId           String
+  receivedById   String
+  receivedByName String
+  note           String?
+  createdAt      DateTime      @default(now())
+  po             PurchaseOrder @relation(fields: [poId], references: [id])
+  lines          GrnLine[]
+}
+
+model GrnLine {
+  id          String  @id @default(cuid())
+  grnId       String
+  poLineId    String
+  itemId      String
+  acceptedQty Decimal @db.Decimal(14, 3)
+  rejectedQty Decimal @default(0) @db.Decimal(14, 3)
+  qualityNote String?
+  grn         Grn     @relation(fields: [grnId], references: [id])
+}
+
+model ItemPrice {
+  id       BigInt   @id @default(autoincrement())
+  itemId   String
+  vendorId String?
+  price    Decimal  @db.Decimal(14, 2)
+  source   String // QUOTATION | GRN
+  at       DateTime @default(now())
+
+  @@index([itemId, at])
+}
+
+model MaterialIssue {
+  id           String   @id @default(cuid())
+  lineId       String
+  requestId    String
+  itemId       String
+  qty          Decimal  @db.Decimal(14, 3)
+  unitCost     Decimal  @db.Decimal(14, 4)
+  departmentId String?
+  issuedById   String
+  at           DateTime @default(now())
+}
+
+enum InvoiceStatus {
+  ENTERED
+  MISMATCH
+  MATCHED
+  PAID
+  REJECTED
+}
+
+model VendorInvoice {
+  id                    String          @id @default(cuid())
+  vendorId              String
+  invoiceNo             String
+  invoiceDate           DateTime        @db.Date
+  poId                  String?
+  amount                Decimal         @db.Decimal(14, 2) // total including tax
+  taxAmount             Decimal         @default(0) @db.Decimal(14, 2)
+  status                InvoiceStatus   @default(ENTERED)
+  matchNote             String?
+  expectedAmount        Decimal?        @db.Decimal(14, 2)
+  possibleDuplicateOfId String?
+  duplicateClearedNote  String?
+  attachmentId          String?
+  enteredById           String
+  createdAt             DateTime        @default(now())
+  vendor                Vendor          @relation(fields: [vendorId], references: [id])
+  po                    PurchaseOrder?  @relation(fields: [poId], references: [id])
+  payments              VendorPayment[]
+
+  @@unique([vendorId, invoiceNo])
+}
+
+enum VpStatus {
+  PENDING_APPROVAL
+  PAID
+  REJECTED
+  CANCELLED
+}
+
+model VendorPayment {
+  id                String        @id @default(cuid())
+  number            String        @unique
+  vendorId          String
+  invoiceId         String
+  amount            Decimal       @db.Decimal(14, 2)
+  method            String // CASH | BANK | UPI | CHEQUE
+  reference         String?
+  status            VpStatus      @default(PENDING_APPROVAL)
+  requestedById     String
+  approvalRequestId String?
+  paidAt            DateTime?
+  createdAt         DateTime      @default(now())
+  invoice           VendorInvoice @relation(fields: [invoiceId], references: [id])
+}
+
+// ---------- Accounts ----------
+enum AccType {
+  ASSET
+  LIABILITY
+  EQUITY
+  INCOME
+  EXPENSE
+}
+
+model Account {
+  id       String        @id @default(cuid())
+  code     String        @unique
+  name     String
+  type     AccType
+  sysKey   String?       @unique // posting rules find accounts by this key; not renamed by users
+  parentId String?
+  active   Boolean       @default(true)
+  lines    VoucherLine[]
+}
+
+// A voucher is never edited or deleted. A correction is a new voucher that reverses it.
+model Voucher {
+  id            String        @id @default(cuid())
+  number        String        @unique
+  date          DateTime      @db.Date
+  kind          String // SALES | RECEIPT | PAYMENT | PURCHASE | JOURNAL | EXPENSE | PAYROLL | RENT | LOAN | REVERSAL ...
+  narration     String
+  sourceKey     String?       @unique // makes automatic posting safe to repeat
+  sourceType    String?
+  sourceId      String?
+  reversesId    String?       @unique
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime      @default(now())
+  lines         VoucherLine[]
+}
+
+model VoucherLine {
+  id           String  @id @default(cuid())
+  voucherId    String
+  accountId    String
+  debit        Decimal @default(0) @db.Decimal(14, 2)
+  credit       Decimal @default(0) @db.Decimal(14, 2)
+  departmentId String?
+  memo         String?
+  voucher      Voucher @relation(fields: [voucherId], references: [id])
+  account      Account @relation(fields: [accountId], references: [id])
+
+  @@index([accountId])
+}
+
+model Expense {
+  id                    String   @id @default(cuid())
+  number                String   @unique
+  date                  DateTime @db.Date
+  accountId             String
+  departmentId          String?
+  payee                 String
+  amount                Decimal  @db.Decimal(14, 2) // before tax
+  taxAmount             Decimal  @default(0) @db.Decimal(14, 2)
+  paidFrom              String // PETTY | BANK | CASH
+  status                String   @default("POSTED") // PENDING_APPROVAL | POSTED | REJECTED
+  narration             String
+  attachmentId          String
+  possibleDuplicateOfId String?
+  voucherId             String?
+  enteredById           String
+  createdAt             DateTime @default(now())
+}
+
+model PettyCashRequest {
+  id                String   @id @default(cuid())
+  amount            Decimal  @db.Decimal(14, 2)
+  reason            String
+  status            String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedById     String
+  approvalRequestId String?
+  voucherId         String?
+  createdAt         DateTime @default(now())
+}
+
+model BankStatementLine {
+  id           String    @id @default(cuid())
+  accountId    String // which bank / gateway account in the books
+  date         DateTime  @db.Date
+  description  String
+  amount       Decimal   @db.Decimal(14, 2) // + money in, - money out
+  reference    String?
+  status       String    @default("UNMATCHED") // UNMATCHED | MATCHED | EXPLAINED
+  matchedType  String?
+  matchedId    String?
+  explanation  String?
+  resolvedById String?
+  resolvedAt   DateTime?
+  importedAt   DateTime  @default(now())
+
+  @@unique([accountId, date, amount, reference, description])
+}
+
+model Loan {
+  id            String           @id @default(cuid())
+  name          String
+  lender        String
+  principal     Decimal          @db.Decimal(14, 2)
+  annualRatePct Decimal          @db.Decimal(6, 3)
+  months        Int
+  startDate     DateTime         @db.Date
+  emi           Decimal          @db.Decimal(14, 2)
+  createdAt     DateTime         @default(now())
+  instalments   LoanInstalment[]
+}
+
+model LoanInstalment {
+  id            String    @id @default(cuid())
+  loanId        String
+  no            Int
+  dueDate       DateTime  @db.Date
+  principal     Decimal   @db.Decimal(14, 2)
+  interest      Decimal   @db.Decimal(14, 2)
+  paidVoucherId String?
+  paidAt        DateTime?
+  loan          Loan      @relation(fields: [loanId], references: [id])
+
+  @@unique([loanId, no])
+}
+
+model Budget {
+  id           String  @id @default(cuid())
+  departmentId String
+  month        String // YYYY-MM
+  amount       Decimal @db.Decimal(14, 2)
+
+  @@unique([departmentId, month])
+}
+
+model OtaPayout {
+  id          String   @id @default(cuid())
+  channelId   String
+  reference   String
+  receivedOn  DateTime @db.Date
+  gross       Decimal  @db.Decimal(14, 2)
+  commission  Decimal  @db.Decimal(14, 2)
+  net         Decimal  @db.Decimal(14, 2)
+  bookingRefs Json // [{ ref, amount }]
+  unmatched   Json // refs that are not in our system
+  voucherId   String?
+  createdById String
+  createdAt   DateTime @default(now())
+
+  @@unique([channelId, reference])
+}
+
+// ---------- Rentals ----------
+model Tenant {
+  id         String            @id @default(cuid())
+  name       String
+  phone      String?
+  email      String?
+  taxId      String?
+  notes      String?
+  active     Boolean           @default(true)
+  agreements RentalAgreement[]
+}
+
+model RentalAgreement {
+  id                String           @id @default(cuid())
+  number            String           @unique
+  tenantId          String
+  unit              String
+  startDate         DateTime         @db.Date
+  endDate           DateTime         @db.Date
+  monthlyRent       Decimal          @db.Decimal(14, 2)
+  deposit           Decimal          @default(0) @db.Decimal(14, 2)
+  depositReceivedOn DateTime?        @db.Date
+  dueDay            Int              @default(1)
+  status            String           @default("ACTIVE") // ACTIVE | ENDED
+  attachmentId      String?
+  createdAt         DateTime         @default(now())
+  tenant            Tenant           @relation(fields: [tenantId], references: [id])
+  escalations       RentEscalation[]
+  dues              RentDue[]
+}
+
+model RentEscalation {
+  id            String          @id @default(cuid())
+  agreementId   String
+  effectiveDate DateTime        @db.Date
+  newRent       Decimal         @db.Decimal(14, 2)
+  appliedAt     DateTime?
+  agreement     RentalAgreement @relation(fields: [agreementId], references: [id])
+}
+
+model RentDue {
+  id          String          @id @default(cuid())
+  agreementId String
+  month       String // YYYY-MM
+  rent        Decimal         @db.Decimal(14, 2)
+  taxAmount   Decimal         @default(0) @db.Decimal(14, 2)
+  dueDate     DateTime        @db.Date
+  createdAt   DateTime        @default(now())
+  agreement   RentalAgreement @relation(fields: [agreementId], references: [id])
+  payments    RentPayment[]
+
+  @@unique([agreementId, month])
+}
+
+model RentPayment {
+  id        String   @id @default(cuid())
+  dueId     String
+  amount    Decimal  @db.Decimal(14, 2)
+  method    String
+  reference String?
+  paidOn    DateTime @db.Date
+  byId      String
+  createdAt DateTime @default(now())
+  due       RentDue  @relation(fields: [dueId], references: [id])
+}
+
+// ---------- Staff & Attendance ----------
+model Shift {
+  id           String  @id @default(cuid())
+  code         String  @unique
+  name         String
+  startTime    String // HH:MM
+  endTime      String // HH:MM (may be earlier than start for a night shift)
+  graceMinutes Int     @default(0)
+  active       Boolean @default(true)
+}
+
+model RosterEntry {
+  id         String   @id @default(cuid())
+  employeeId String
+  date       DateTime @db.Date
+  shiftId    String? // null = weekly off
+
+  @@unique([employeeId, date])
+}
+
+model BiometricDevice {
+  id         String    @id @default(cuid())
+  code       String    @unique
+  name       String
+  keyHash    String // device key is stored hashed
+  lastSeenAt DateTime?
+  active     Boolean   @default(true)
+}
+
+// Raw punches as the device sent them. Append-only.
+model AttendancePunch {
+  id           BigInt   @id @default(autoincrement())
+  deviceId     String
+  deviceUserId String
+  employeeId   String?
+  punchedAt    DateTime
+  receivedAt   DateTime @default(now())
+
+  @@unique([deviceId, deviceUserId, punchedAt])
+  @@index([employeeId, punchedAt])
+}
+
+// Worked out from punches + roster + leave + approved corrections. Can be recomputed.
+model AttendanceDay {
+  id          String    @id @default(cuid())
+  employeeId  String
+  date        DateTime  @db.Date
+  firstIn     DateTime?
+  lastOut     DateTime?
+  minutes     Int       @default(0)
+  status      String // PRESENT | LATE | HALF_DAY | ABSENT | MISSING_PUNCH | LEAVE | UNPAID_LEAVE | WEEKOFF
+  lateMinutes Int       @default(0)
+  corrected   Boolean   @default(false)
+
+  @@unique([employeeId, date])
+}
+
+model AttendanceCorrection {
+  id                String    @id @default(cuid())
+  employeeId        String
+  date              DateTime  @db.Date
+  newIn             DateTime?
+  newOut            DateTime?
+  newStatus         String?
+  reason            String
+  status            String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  requestedById     String
+  approvalRequestId String?
+  createdAt         DateTime  @default(now())
+}
+
+model LeaveType {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  name        String
+  paid        Boolean @default(true)
+  yearlyQuota Decimal @default(0) @db.Decimal(5, 1)
+  active      Boolean @default(true)
+}
+
+model LeaveRequest {
+  id                String   @id @default(cuid())
+  employeeId        String
+  typeId            String
+  fromDate          DateTime @db.Date
+  toDate            DateTime @db.Date
+  days              Decimal  @db.Decimal(5, 1)
+  reason            String
+  status            String   @default("PENDING") // PENDING | APPROVED | REJECTED | CANCELLED
+  approvalRequestId String?
+  conflictNote      String?
+  createdAt         DateTime @default(now())
+}
+
+model SalaryAdvance {
+  id                String   @id @default(cuid())
+  employeeId        String
+  amount            Decimal  @db.Decimal(14, 2)
+  instalments       Int
+  reason            String
+  status            String   @default("PENDING") // PENDING | APPROVED | REJECTED | REPAID
+  approvalRequestId String?
+  voucherId         String?
+  recovered         Decimal  @default(0) @db.Decimal(14, 2)
+  createdAt         DateTime @default(now())
+}
+
+model PayrollRun {
+  id                String    @id @default(cuid())
+  month             String    @unique // YYYY-MM
+  status            String    @default("DRAFT") // DRAFT | CHECKED | APPROVED | PAID
+  preparedById      String
+  checkedById       String?
+  approvalRequestId String?
+  total             Decimal   @default(0) @db.Decimal(14, 2)
+  paidVoucherId     String?
+  createdAt         DateTime  @default(now())
+  slips             Payslip[]
+}
+
+model Payslip {
+  id               String     @id @default(cuid())
+  runId            String
+  employeeId       String
+  monthlySalary    Decimal    @db.Decimal(12, 2)
+  daysInMonth      Int
+  paidDays         Decimal    @db.Decimal(5, 1)
+  unpaidDays       Decimal    @db.Decimal(5, 1)
+  earned           Decimal    @db.Decimal(14, 2)
+  advanceDeduction Decimal    @default(0) @db.Decimal(14, 2)
+  otherDeduction   Decimal    @default(0) @db.Decimal(14, 2)
+  otherNote        String?
+  net              Decimal    @db.Decimal(14, 2)
+  detail           Json
+  run              PayrollRun @relation(fields: [runId], references: [id])
+
+  @@unique([runId, employeeId])
+}
+
+model StaffMeal {
+  id         String   @id @default(cuid())
+  employeeId String
+  date       DateTime @db.Date
+  meal       String
+  count      Int      @default(1)
+
+  @@unique([employeeId, date, meal])
+}
+
+model StaffAccommodation {
+  id         String    @id @default(cuid())
+  employeeId String
+  place      String
+  fromDate   DateTime  @db.Date
+  toDate     DateTime? @db.Date
+}
+
+model ExitChecklist {
+  id           String    @id @default(cuid())
+  employeeId   String    @unique
+  items        Json // [{ text, done, note }]
+  pendingDues  Decimal   @default(0) @db.Decimal(14, 2)
+  finalPayment Decimal   @default(0) @db.Decimal(14, 2)
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+// ---------- Full Maintenance ----------
+model Equipment {
+  id            String            @id @default(cuid())
+  code          String            @unique
+  name          String
+  location      String?
+  roomId        String?
+  departmentId  String?
+  purchaseDate  DateTime?         @db.Date
+  cost          Decimal?          @db.Decimal(14, 2)
+  warrantyUntil DateTime?         @db.Date
+  supplier      String?
+  active        Boolean           @default(true)
+  schedules     ServiceSchedule[]
+  amcs          Amc[]
+}
+
+model ServiceSchedule {
+  id           String    @id @default(cuid())
+  equipmentId  String
+  title        String
+  everyDays    Int
+  nextDue      DateTime  @db.Date
+  leadDays     Int       @default(0)
+  active       Boolean   @default(true)
+  lastTicketId String?
+  equipment    Equipment @relation(fields: [equipmentId], references: [id])
+}
+
+model Amc {
+  id          String    @id @default(cuid())
+  equipmentId String
+  vendorName  String
+  startDate   DateTime  @db.Date
+  endDate     DateTime  @db.Date
+  cost        Decimal   @default(0) @db.Decimal(14, 2)
+  notes       String?
+  equipment   Equipment @relation(fields: [equipmentId], references: [id])
+}
+
+// Money received from a company against what it owes the hotel. Append-only.
+model CorporateReceipt {
+  id          String   @id @default(cuid())
+  corporateId String
+  amount      Decimal  @db.Decimal(14, 2)
+  method      String
+  reference   String?
+  receivedOn  DateTime @db.Date
+  byId        String
+  createdAt   DateTime @default(now())
 }

@@ -9,6 +9,8 @@ export async function seedDemo(db: PrismaClient) {
     ["owner", "Owner Demo", ["owner"]], ["admin", "Admin Demo", ["admin"]], ["frontdesk", "Front Desk Demo", ["front_desk"]],
     ["accountant", "Accountant Demo", ["accountant"]], ["hr", "HR Demo", ["hr"]], ["store", "Store Keeper Demo", ["store_keeper"]],
     ["manager", "Dept Head Demo", ["department_head"]], ["bar", "Bar Staff Demo", ["bar_staff"]],
+    ["supervisor", "Front Office Supervisor Demo", ["front_office_supervisor"]], ["hk", "Housekeeper Demo", ["housekeeping_staff"]], ["hksup", "HK Supervisor Demo", ["housekeeping_supervisor"]],
+    ["waiter", "Waiter Demo", ["waiter"]], ["kitchen", "Kitchen Demo", ["kitchen_display"]], ["tech", "Technician Demo", ["maintenance_technician"]], ["maint", "Maintenance In-charge Demo", ["maintenance_incharge"]],
   ];
   for (const [username, name, roleKeys] of users) {
     if (await db.user.findUnique({ where: { username } })) continue;
@@ -42,4 +44,33 @@ export async function seedDemo(db: PrismaClient) {
   const dept = Object.fromEntries((await db.department.findMany()).map((d) => [d.code, d.id]));
   for (const [code, name, d, des, sal] of [["E001", "Sample Receptionist", "FO", "Receptionist", "18000.00"], ["E002", "Sample Housekeeper", "HK", "Room attendant", "14000.00"], ["E003", "Sample Bartender", "BAR", "Bartender", "20000.00"]])
     await db.employee.upsert({ where: { code }, create: { code, name, departmentId: dept[d], designation: des, monthlySalary: sal }, update: {} });
+  // ---- Stage 2 sample data ----
+  const whisky = await db.item.findUniqueOrThrow({ where: { code: "LIQ-001" } }), beer = await db.item.findUniqueOrThrow({ where: { code: "LIQ-002" } });
+  await db.liquorSpec.upsert({ where: { itemId: whisky.id }, create: { itemId: whisky.id, bottleSizeMl: "750", emptyWeightG: "450", densityGPerMl: "0.95" }, update: {} });
+  const menu: ["REST" | "BAR", string, string, string, string, boolean, string | null, string | null][] = [
+    ["REST", "Starters", "Paneer Tikka (sample)", "260.00", "food", false, null, null], ["REST", "Mains", "Veg Biryani (sample)", "220.00", "food", false, null, null],
+    ["REST", "Mains", "Butter Naan (sample)", "45.00", "food", false, null, null], ["REST", "Drinks", "Fresh Lime Soda (sample)", "70.00", "food", false, null, null],
+    ["BAR", "Whisky", "Whisky 60ml (sample)", "300.00", "bar", true, whisky.id, "60"], ["BAR", "Beer", "Beer 650ml (sample)", "220.00", "bar", true, beer.id, null],
+  ];
+  for (const [outlet, category, name, price, taxKind, isLiquor, stockItemId, pourMl] of menu)
+    await db.menuItem.upsert({ where: { outlet_name: { outlet, name } }, create: { outlet, category, name, price, taxKind, isLiquor, stockItemId, pourMl }, update: {} });
+  for (const [outlet, name, x, y] of [["REST", "T1", 0, 0], ["REST", "T2", 1, 0], ["REST", "T3", 2, 0], ["REST", "T4", 0, 1], ["BAR", "B1", 0, 0], ["BAR", "B2", 1, 0]] as const)
+    await db.diningTable.upsert({ where: { outlet_name: { outlet, name } }, create: { outlet, name, posX: x, posY: y }, update: {} });
+  for (const [code, name] of [["BOOKINGCOM", "Booking.com (sample)"], ["MMT", "MakeMyTrip (sample)"]]) {
+    const ch = await db.channel.upsert({ where: { code }, create: { code, name }, update: {} });
+    for (const t of await db.roomType.findMany()) await db.channelRoomMap.upsert({ where: { channelId_roomTypeId: { channelId: ch.id, roomTypeId: t.id } }, create: { channelId: ch.id, roomTypeId: t.id, externalRoomId: code + "-" + t.code }, update: {} });
+  }
+  for (const name of ["Lobby", "Corridors", "Rooftop restaurant"]) await db.publicArea.upsert({ where: { name }, create: { name }, update: {} });
+  for (const name of ["Bed sheet", "Bath towel", "Pillow cover"]) await db.linenItem.upsert({ where: { name }, create: { name }, update: {} });
+  await db.corporateAccount.upsert({ where: { name: "Sample Corp Pvt Ltd" }, create: { name: "Sample Corp Pvt Ltd", creditLimit: "50000.00" }, update: {} });
+  // ---- Stage 3 sample data ----
+  for (const [code, name, terms] of [["V001", "Sample Provisions Traders", 15], ["V002", "Sample Cleaning Supplies", 30], ["V003", "Sample Beverages Distributor", 7]] as const)
+    await db.vendor.upsert({ where: { code }, create: { code, name, paymentTermsDays: terms, phone: "9000000000" }, update: {} });
+  for (const [code, name, startTime, endTime] of [["M", "Morning (sample)", "07:00", "15:00"], ["E", "Evening (sample)", "15:00", "23:00"], ["N", "Night (sample)", "23:00", "07:00"]] as const)
+    await db.shift.upsert({ where: { code }, create: { code, name, startTime, endTime, graceMinutes: 10 }, update: {} });
+  for (const [code, name, paid, yearlyQuota] of [["CL", "Casual leave (sample)", true, "12"], ["SL", "Sick leave (sample)", true, "8"], ["LOP", "Unpaid leave", false, "0"]] as const)
+    await db.leaveType.upsert({ where: { code }, create: { code, name, paid, yearlyQuota }, update: {} });
+  if (!(await db.tenant.findFirst({ where: { name: "Sample Tenant (shop)" } }))) await db.tenant.create({ data: { name: "Sample Tenant (shop)", phone: "9000000001" } });
+  const eqs: [string, string, string][] = [["AC-LOBBY", "Lobby AC (sample)", "Lobby"], ["GEN-1", "Generator (sample)", "Basement"], ["LIFT-1", "Lift (sample)", "Main stairs"]];
+  for (const [code, name, location] of eqs) await db.equipment.upsert({ where: { code }, create: { code, name, location }, update: {} });
 }

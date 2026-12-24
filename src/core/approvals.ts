@@ -8,17 +8,25 @@ export class ApprovalError extends Error {}
 
 // Modules register what happens when a request is fully approved (runs in the same transaction).
 type Handler = (tx: Tx, req: { id: string; actionType: string; entityType: string | null; entityId: string | null; amount: Decimal | null; payload: unknown }) => Promise<void>;
-const handlers = new Map<string, Handler>();
-export function registerApprovalHandler(actionType: string, fn: Handler) { handlers.set(actionType, fn); }
+// Several modules may handle the same action type (e.g. bill changes on guest bills and on restaurant bills);
+// each handler checks entityType and ignores requests that are not its own.
+const handlers = new Map<string, Handler[]>();
+export function registerApprovalHandler(actionType: string, fn: Handler) { handlers.set(actionType, [...(handlers.get(actionType) ?? []), fn]); }
+
+// Called when a request ends WITHOUT approval (rejected or cancelled), so the thing waiting on it can be marked accordingly.
+type ClosedHandler = (tx: Tx, req: { id: string; actionType: string; entityType: string | null; entityId: string | null; payload: unknown }, outcome: "REJECTED" | "CANCELLED") => Promise<void>;
+const closedHandlers = new Map<string, ClosedHandler[]>();
+export function registerClosedHandler(actionType: string, fn: ClosedHandler) { closedHandlers.set(actionType, [...(closedHandlers.get(actionType) ?? []), fn]); }
 
 const actorOf = (u: SessionUser) => ({ id: u.id, name: u.name });
 
 export async function requestApproval(
   user: SessionUser,
   input: { actionType: string; reason: string; amount?: Decimal | null; entityType?: string; entityId?: string; payload?: unknown },
+  db?: Tx, // pass the caller's transaction so the request commits or rolls back together with the work that needs it
 ) {
   if (!input.reason.trim()) throw new ApprovalError("A reason is required");
-  return prisma.$transaction(async (tx) => {
+  const run = async (tx: Tx) => {
     const policy = await tx.approvalPolicy.findUnique({ where: { actionType: input.actionType }, include: { levels: true } });
     // Fail closed: an action with no active policy cannot proceed.
     if (!policy || !policy.active) throw new ApprovalError(`No active approval policy for ${input.actionType}`);
@@ -40,7 +48,8 @@ export async function requestApproval(
     await audit(tx, actorOf(user), { action: "approval.request", entity: "ApprovalRequest", entityId: req.id,
       newValue: { actionType: req.actionType, amount: amount?.toString(), steps: req.steps.map((s) => s.approverRoleKey) }, reason: input.reason });
     return req;
-  });
+  };
+  return db ? run(db) : prisma.$transaction(run);
 }
 
 export async function decide(user: SessionUser, requestId: string, decision: "APPROVED" | "REJECTED", comment: string) {
@@ -68,9 +77,9 @@ export async function decide(user: SessionUser, requestId: string, decision: "AP
 
     if (final !== "PENDING") {
       await tx.approvalRequest.update({ where: { id: req.id }, data: { status: final, decidedAt: new Date() } });
+      if (final === "REJECTED") for (const h of closedHandlers.get(req.actionType) ?? []) await h(tx, { id: req.id, actionType: req.actionType, entityType: req.entityType, entityId: req.entityId, payload: req.payload }, "REJECTED");
       if (final === "APPROVED") {
-        const h = handlers.get(req.actionType);
-        if (h) await h(tx, { id: req.id, actionType: req.actionType, entityType: req.entityType, entityId: req.entityId, amount: req.amount ? new Decimal(req.amount.toString()) : null, payload: req.payload });
+        for (const h of handlers.get(req.actionType) ?? []) await h(tx, { id: req.id, actionType: req.actionType, entityType: req.entityType, entityId: req.entityId, amount: req.amount ? new Decimal(req.amount.toString()) : null, payload: req.payload });
       }
     }
     await audit(tx, actorOf(user), { action: `approval.${decision.toLowerCase()}`, entity: "ApprovalRequest", entityId: req.id,
@@ -85,6 +94,7 @@ export async function cancelRequest(user: SessionUser, requestId: string) {
     if (!req || req.requestedById !== user.id) throw new ApprovalError("Not your request");
     if (req.status !== "PENDING") throw new ApprovalError("Request is already " + req.status.toLowerCase());
     await tx.approvalRequest.update({ where: { id: requestId }, data: { status: "CANCELLED", decidedAt: new Date() } });
+    for (const h of closedHandlers.get(req.actionType) ?? []) await h(tx, { id: req.id, actionType: req.actionType, entityType: req.entityType, entityId: req.entityId, payload: req.payload }, "CANCELLED");
     await audit(tx, actorOf(user), { action: "approval.cancel", entity: "ApprovalRequest", entityId: requestId });
   });
 }
