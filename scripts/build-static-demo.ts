@@ -38,8 +38,7 @@ async function main() {
     }
     console.log(u.padEnd(11), n, "pages");
   }
-  const cards = USERS.map(([u, l]) => `<a class="c" href="/s/${u}/"><b>${l}</b><span>login: ${u}</span></a>`).join("");
-  fs.writeFileSync(path.join(OUT, "index.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hotel Mahi's Gateway ERP, demo</title><style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#0f172a}main{max-width:880px;margin:0 auto;padding:48px 20px}h1{color:#fff;margin:0 0 6px}p{color:#94a3b8;margin:0 0 28px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.c{display:flex;flex-direction:column;gap:4px;background:#fff;border-radius:14px;padding:16px;text-decoration:none;color:inherit}.c:hover{background:#e2e8f0}.c span{font-size:13px;color:#64748b}</style></head><body><main><h1>Hotel Mahi's Gateway ERP</h1><p>Demo with sample data. Pick a role to see what that person sees. Read-only.</p><div class="g">${cards}</div></main></body></html>`);
+  (await import("node:module")).createRequire(import.meta.url)("./write-login.cjs");
   fs.writeFileSync("vercel.json", JSON.stringify({ framework: null, installCommand: "", buildCommand: "", outputDirectory: "static-demo", cleanUrls: true, trailingSlash: true }, null, 2));
   await prisma.$disconnect();
 }
