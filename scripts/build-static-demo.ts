@@ -33,12 +33,13 @@ async function main() {
       html = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<link[^>]*as="script"[^>]*>/g, "")
         .replace(/href="(\/[^"#]*)"/g, (all, h) => { const q = norm(h.replace(/&amp;/g, "&")); if (/^\/(_next|manifest|icon|favicon)/.test(q) || /\.\w{2,4}$/.test(q.split("?")[0])) return all; if (SKIP.test(q)) return 'href="#"'; return `href="/s/${u}/${slug(q)}${slug(q) ? "/" : ""}"`; })
         .replace(/action="[^"]*"/g, 'action="#"')
-        .replace(/<body([^>]*)>/, `<body$1>${bar(label)}`).replace("</body>", INJECT + "</body>");
+        .replace(/<body([^>]*)>/, `<body$1>${bar(label)}`).replace("</body>", INJECT + "<script src=\"/nav.js\"></script></body>");
       const dir = path.join(OUT, "s", u, slug(p)); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "index.html"), html);
     }
     console.log(u.padEnd(11), n, "pages");
   }
   (await import("node:module")).createRequire(import.meta.url)("./write-login.cjs");
+  fs.copyFileSync("scripts/nav.js", path.join(OUT, "nav.js"));
   fs.writeFileSync("vercel.json", JSON.stringify({ framework: null, installCommand: "", buildCommand: "", outputDirectory: "static-demo", cleanUrls: true, trailingSlash: true }, null, 2));
   await prisma.$disconnect();
 }
