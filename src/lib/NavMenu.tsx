@@ -33,7 +33,7 @@ function Links({ groups, path, onGo }: { groups: NavGroup[]; path: string; onGo?
     <nav className="space-y-1 px-3 pb-6" aria-label="Main menu">
       {groups.map((g) => {
         const has = g.items.some((i) => i.href === best);
-        const isOpen = open[g.key] ?? (has || g.key === "overview");
+        const isOpen = process.env.NEXT_PUBLIC_STATIC_DEMO ? true : (open[g.key] ?? (has || g.key === "overview"));
         const badge = g.items.reduce((a, i) => a + (i.badge ?? 0), 0);
         return (
           <div key={g.key}>

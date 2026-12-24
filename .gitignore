@@ -9,3 +9,5 @@ next-env.d.ts
 uploads
 .dev.log
 .activity*.log
+.build.log
+.start.log

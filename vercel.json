@@ -1,0 +1,8 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "",
+  "outputDirectory": "static-demo",
+  "cleanUrls": true,
+  "trailingSlash": true
+}

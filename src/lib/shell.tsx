@@ -33,9 +33,9 @@ export async function Shell({ user, title, children, err, ok }: { user: SessionU
   const initials = user.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
     <div>
-      <ConnBanner initial={{ online: st.online, otaWaiting: 0, alerts, unreviewed }} />
       <Sidebar groups={groups} brand="RR Residency" sub="Hotel management" />
       <div className="lg:pl-72">
+        <ConnBanner initial={{ online: st.online, otaWaiting: 0, alerts, unreviewed }} />
         <header className="sticky top-0 z-10 hidden items-center justify-between border-b border-slate-200 bg-white/90 px-8 py-3 backdrop-blur lg:flex">
           <div className="text-sm text-slate-500">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" })}</div>
           <UserMenu user={user} initials={initials} alerts={alerts} logout={t("logout")} />
