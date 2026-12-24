@@ -290,6 +290,8 @@ model Guest {
   idNumber        String?
   address         String?
   whatsappConsent Boolean   @default(false) // consent for OFFERS only; booking confirmations are transactional
+  consentAt       DateTime?
+  optedOutAt      DateTime? // asked us to stop offers
   createdAt       DateTime  @default(now())
   bookings        Booking[]
 
@@ -948,6 +950,7 @@ model Bill {
   status        BillStatus       @default(OPEN)
   billRequested Boolean          @default(false)
   mergedIntoId  String?
+  guestId       String? // restaurant / bar guest, linked by phone number
   createdAt     DateTime         @default(now())
   closedAt      DateTime?
   table         DiningTable?     @relation(fields: [tableId], references: [id])
@@ -1677,4 +1680,239 @@ model CorporateReceipt {
   receivedOn  DateTime @db.Date
   byId        String
   createdAt   DateTime @default(now())
+}
+
+// ======================================================================= Stage 4: guests, tasks, messages, documents
+
+// Points a guest has earned or used. Never edited or deleted; a correction is a new entry.
+model RewardEntry {
+  id                String   @id @default(cuid())
+  guestId           String
+  points            Int // + earned, - used or taken back
+  kind              String // EARN | ADJUST | REDEEM
+  reason            String
+  sourceKey         String?  @unique // earning is automatic and happens once per booking / bill
+  approvalRequestId String?
+  createdById       String?
+  createdByName     String?
+  createdAt         DateTime @default(now())
+
+  @@index([guestId])
+}
+
+model Offer {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  title       String
+  message     String
+  benefit     String // what the guest gets, in words ("10% off the room")
+  validFrom   DateTime          @db.Date
+  validTo     DateTime          @db.Date
+  audience    Json // who gets it: { minVisits, minSpend, lapsedDays, source: ANY|HOTEL|RESTAURANT, minPoints }
+  status      String            @default("DRAFT") // DRAFT | SENT | ENDED
+  createdBy   String
+  createdAt   DateTime          @default(now())
+  sentAt      DateTime?
+  sends       OfferSend[]
+  redemptions OfferRedemption[]
+}
+
+model OfferSend {
+  id      String   @id @default(cuid())
+  offerId String
+  guestId String
+  phone   String
+  sentAt  DateTime @default(now())
+  offer   Offer    @relation(fields: [offerId], references: [id])
+
+  @@unique([offerId, guestId])
+  @@index([guestId])
+}
+
+model OfferRedemption {
+  id         String   @id @default(cuid())
+  offerId    String
+  guestId    String
+  entityType String // Booking | Bill
+  entityId   String
+  byId       String
+  at         DateTime @default(now())
+  offer      Offer    @relation(fields: [offerId], references: [id])
+
+  @@unique([offerId, entityType, entityId])
+}
+
+model TaskTemplate {
+  id            String   @id @default(cuid())
+  departmentId  String
+  title         String
+  frequency     String // DAILY | WEEKLY | MONTHLY
+  weekday       Int? // 0 = Sunday ... 6, for WEEKLY
+  monthDay      Int? // 1..28, for MONTHLY
+  dueTime       String // HH:MM
+  items         Json // [{ text }]
+  photoRequired Boolean  @default(false)
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+}
+
+model Task {
+  id            String    @id @default(cuid())
+  number        String    @unique
+  templateId    String?
+  departmentId  String
+  title         String
+  date          DateTime  @db.Date
+  dueAt         DateTime
+  assigneeId    String? // user
+  items         Json // [{ text, done }]
+  photoRequired Boolean   @default(false)
+  photoIds      Json      @default("[]")
+  status        String    @default("OPEN") // OPEN | DONE | VERIFIED
+  note          String?
+  completedAt   DateTime?
+  completedById String?
+  verifiedById  String?
+  verifiedAt    DateTime?
+  returnedNote  String?
+  remindedAt    DateTime?
+  escalatedAt   DateTime?
+  escalatedToId String?
+  createdById   String?
+  createdAt     DateTime  @default(now())
+
+  @@unique([templateId, date])
+  @@index([status, dueAt])
+}
+
+model Handover {
+  id           String    @id @default(cuid())
+  departmentId String
+  fromUserId   String
+  fromName     String
+  notes        String
+  createdAt    DateTime  @default(now())
+  ackById      String?
+  ackByName    String?
+  ackAt        DateTime?
+}
+
+// Complaints, requests, damage and guest disputes: one register so nothing is lost.
+model Case {
+  id           String     @id @default(cuid())
+  number       String     @unique
+  kind         String // COMPLAINT | REQUEST | DAMAGE | GUEST_DISPUTE | OTHER
+  title        String
+  description  String
+  guestId      String?
+  roomId       String?
+  departmentId String?
+  taskId       String?
+  status       String     @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED
+  assigneeId   String?
+  openedById   String
+  openedByName String
+  createdAt    DateTime   @default(now())
+  resolvedAt   DateTime?
+  notes        CaseNote[]
+
+  @@index([status])
+}
+
+model CaseNote {
+  id        String   @id @default(cuid())
+  caseId    String
+  userId    String
+  userName  String
+  text      String
+  createdAt DateTime @default(now())
+  case      Case     @relation(fields: [caseId], references: [id])
+}
+
+model Conversation {
+  id           String       @id @default(cuid())
+  kind         String // DIRECT | CHANNEL | TASK
+  name         String?
+  directKey    String?      @unique // "userA:userB" sorted
+  departmentId String?      @unique
+  taskId       String?      @unique
+  createdAt    DateTime     @default(now())
+  members      ConvMember[]
+  messages     Message[]
+}
+
+model ConvMember {
+  id         String       @id @default(cuid())
+  convId     String
+  userId     String
+  lastReadAt DateTime     @default(now())
+  conv       Conversation @relation(fields: [convId], references: [id])
+
+  @@unique([convId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id           String       @id @default(cuid())
+  convId       String
+  senderId     String
+  senderName   String
+  body         String
+  attachmentId String?
+  createdAt    DateTime     @default(now())
+  conv         Conversation @relation(fields: [convId], references: [id])
+
+  @@index([convId, createdAt])
+}
+
+model Announcement {
+  id            String            @id @default(cuid())
+  title         String
+  body          String
+  departmentId  String? // null = everyone
+  createdById   String
+  createdByName String
+  createdAt     DateTime          @default(now())
+  acks          AnnouncementAck[]
+}
+
+model AnnouncementAck {
+  id             String       @id @default(cuid())
+  announcementId String
+  userId         String
+  userName       String
+  at             DateTime     @default(now())
+  announcement   Announcement @relation(fields: [announcementId], references: [id])
+
+  @@unique([announcementId, userId])
+}
+
+model Document {
+  id            String            @id @default(cuid())
+  category      String // EMPLOYEE | VENDOR | MAINTENANCE | RENTAL | INVOICE | LICENCE | INSURANCE | WARRANTY | POLICY | OTHER
+  title         String
+  reference     String? // licence number, policy number...
+  linkedType    String? // Employee | Vendor | Tenant | Equipment ...
+  linkedId      String?
+  expiresOn     DateTime?         @db.Date
+  remindDays    Int? // overrides the hotel-wide setting
+  responsibleId String? // user reminded
+  allowedRoles  Json              @default("[]") // role keys who may open it (plus management and the responsible person)
+  archived      Boolean           @default(false)
+  createdById   String
+  createdAt     DateTime          @default(now())
+  versions      DocumentVersion[]
+
+  @@index([expiresOn])
+}
+
+model DocumentVersion {
+  id           String   @id @default(cuid())
+  documentId   String
+  attachmentId String
+  note         String?
+  byId         String
+  byName       String
+  createdAt    DateTime @default(now())
+  document     Document @relation(fields: [documentId], references: [id])
 }

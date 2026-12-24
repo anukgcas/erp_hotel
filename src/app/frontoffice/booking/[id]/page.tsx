@@ -7,6 +7,7 @@ import { pageUser } from "@/lib/session";
 import { Shell, Field } from "@/lib/shell";
 import { Badge, PayFields, Section, day, inr, when } from "@/lib/ui";
 import * as fo from "@/modules/frontoffice";
+import { redeemOfferAction } from "../../../actions4";
 import { cancelBookingAction, changeDatesAction, checkInAction, checkOutAction, postChargeAction, takeAdvanceAction, requestDiscountAction, requestRefundAction, requestVoidAction } from "../../../actions2";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const open = b.folio?.status === "OPEN";
   return (
     <Shell user={u} title={`${b.guest.name} · ${b.ref}`} err={q.err} ok={q.ok}>
+      {can(u, "crm:manage") && <form action={redeemOfferAction} className="card mb-4 flex flex-wrap items-center gap-2"><input type="hidden" name="bookingId" value={b.id} /><input type="hidden" name="back" value={`/frontoffice/booking/${b.id}`} /><span className="text-sm">Guest quoted an offer code?</span><input name="code" required placeholder="Offer code" className="inp !w-40" /><button className="btn-sec">Use offer</button><Link className="text-sm underline" href={`/crm/guest/${b.guestId}`}>Guest profile</Link></form>}
       <p className="mb-4"><Link href="/frontoffice" className="underline">← Front desk</Link></p>
       <div className="card mb-6">
         <div className="flex flex-wrap items-center gap-3"><Badge tone={tone[b.status]}>{b.status.replace("_", " ")}</Badge><span>{day(b.checkIn)} → {day(b.checkOut)}</span><span>Rooms: <b>{activeRooms.map((r) => r.room.number).join(", ")}</b></span><span>{b.guest.phone}</span>{b.corporate && <Badge tone="blue">{b.corporate.name}</Badge>}{b.channel && <Badge tone="blue">{b.channel.name}</Badge>}</div>

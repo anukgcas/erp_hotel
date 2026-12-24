@@ -73,12 +73,27 @@ export const PERMISSIONS: Record<string, string> = {
   "staff:device:manage": "Manage attendance devices",
   "self:requests": "Apply for leave or a salary advance and see own attendance and payslips",
   "maint:equipment": "Manage equipment, service schedules and AMCs",
+  "crm:view": "See guest profiles, visits, spending and reward points",
+  "crm:manage": "Edit guest details, record offers and consent",
+  "crm:offers": "Create and send offers, see which offers worked",
+  "crm:rewards": "Ask to add or use reward points by hand (needs approval)",
+  "tasks:do": "See and complete own daily tasks, write shift handovers, log incidents",
+  "tasks:verify": "Check that tasks were done properly; receive late tasks",
+  "tasks:manage": "Set up daily, weekly and monthly tasks for departments; see department scores",
+  "cases:log": "Log complaints, requests, damage and disputes",
+  "cases:manage": "Assign and close complaints, requests and incidents",
+  "msg:use": "Use internal chat and read announcements",
+  "msg:announce": "Send announcements to everyone or a department",
+  "docs:view": "Open documents you have been given access to",
+  "docs:manage": "Add documents and new versions",
+  "docs:all": "Open every document, whatever its access list",
+  "dash:view": "See the management dashboard",
 };
 
 const ALL = Object.keys(PERMISSIONS);
 const base = ["approvals:view", "approvals:request"];
 
-export const DEFAULT_ROLES: { key: string; name: string; permissions: string[] }[] = [
+const BASE_ROLES: { key: string; name: string; permissions: string[] }[] = [
   { key: "owner", name: "Owner / Management", permissions: ALL },
   { key: "admin", name: "Admin", permissions: ALL },
   { key: "front_desk", name: "Front Desk", permissions: ["self:requests", ...base, "rooms:view", "fo:view", "fo:book", "fo:checkin", "fo:guests", "cash:shift", "pay:take", "maint:report"] },
@@ -99,6 +114,30 @@ export const DEFAULT_ROLES: { key: string; name: string; permissions: string[] }
   { key: "maintenance_incharge", name: "Maintenance In-charge", permissions: ["maint:equipment", "purchase:request", "self:requests", ...base, "maint:report", "maint:work", "maint:manage", "rooms:view"] },
   { key: "employee", name: "Employee", permissions: ["self:requests", "approvals:request", "maint:report"] },
 ];
+
+// Stage 4 grants: every role that can use self-service also gets tasks, chat, incident logging and document access;
+// supervisors check tasks; management gets the rest.
+const EVERYONE = ["tasks:do", "msg:use", "cases:log", "docs:view"];
+const SUPERVISORS = ["front_office_supervisor", "housekeeping_supervisor", "restaurant_supervisor", "bar_supervisor", "department_head", "maintenance_incharge"];
+const EXTRA: Record<string, string[]> = {
+  front_desk: ["crm:view"],
+  front_office_supervisor: ["crm:view", "crm:manage"],
+  restaurant_supervisor: ["crm:view", "crm:manage"],
+  bar_supervisor: ["crm:view"],
+  department_head: ["tasks:manage", "docs:manage", "msg:announce", "cases:manage"],
+  hr: ["docs:manage", "msg:announce"],
+  accountant: ["docs:manage"],
+  purchase_staff: ["docs:manage"],
+  maintenance_incharge: ["docs:manage"],
+};
+export const DEFAULT_ROLES = BASE_ROLES.map((r) => {
+  if (r.key === "owner") return r;
+  const add = new Set<string>([...r.permissions]);
+  if (r.permissions.includes("self:requests")) EVERYONE.forEach((p) => add.add(p));
+  if (SUPERVISORS.includes(r.key)) ["tasks:verify", "cases:manage"].forEach((p) => add.add(p));
+  (EXTRA[r.key] ?? []).forEach((p) => add.add(p));
+  return { ...r, permissions: [...add] };
+});
 
 // Actions from the PRD that need approval. Levels are PLACEHOLDERS until the hotel confirms limits.
 export const APPROVAL_ACTIONS: { type: string; name: string }[] = [

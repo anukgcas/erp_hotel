@@ -73,4 +73,10 @@ export async function seedDemo(db: PrismaClient) {
   if (!(await db.tenant.findFirst({ where: { name: "Sample Tenant (shop)" } }))) await db.tenant.create({ data: { name: "Sample Tenant (shop)", phone: "9000000001" } });
   const eqs: [string, string, string][] = [["AC-LOBBY", "Lobby AC (sample)", "Lobby"], ["GEN-1", "Generator (sample)", "Basement"], ["LIFT-1", "Lift (sample)", "Main stairs"]];
   for (const [code, name, location] of eqs) await db.equipment.upsert({ where: { code }, create: { code, name, location }, update: {} });
+  // ---- Stage 4 sample data ----
+  for (const [deptCode, title, dueTime, items, photo] of [["HK", "Public areas walk-round (sample)", "11:00", ["Lobby clean", "Corridors clean", "Rooftop clean"], true], ["FO", "Check key cabinet and register (sample)", "09:00", ["Keys counted", "Register signed"], false]] as const) {
+    const departmentId = dept[deptCode]; if (!departmentId) continue;
+    if (!(await db.taskTemplate.findFirst({ where: { departmentId, title } }))) await db.taskTemplate.create({ data: { departmentId, title, frequency: "DAILY", dueTime, items: items.map((text) => ({ text })), photoRequired: photo } });
+  }
+  if (!(await db.guest.findFirst({ where: { name: "Sample Regular Guest" } }))) await db.guest.create({ data: { name: "Sample Regular Guest", phone: "9000000002", whatsappConsent: true, consentAt: new Date() } });
 }

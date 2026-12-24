@@ -31,5 +31,10 @@
  "rentals": "Rentals",
  "equipment": "Equipment",
  "myleave": "My leave",
- "payslips": "My payslips"
+ "payslips": "My payslips",
+ "crm": "Guests",
+ "tasks": "Tasks",
+ "messages": "Messages",
+ "cases": "Complaints",
+ "documents": "Documents"
 }

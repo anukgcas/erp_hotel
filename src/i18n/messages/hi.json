@@ -31,5 +31,10 @@
  "rentals": "किराया",
  "equipment": "उपकरण",
  "myleave": "मेरी छुट्टी",
- "payslips": "मेरी पेस्लिप"
+ "payslips": "मेरी पेस्लिप",
+ "crm": "मेहमान",
+ "tasks": "कार्य",
+ "messages": "संदेश",
+ "cases": "शिकायतें",
+ "documents": "दस्तावेज़"
 }

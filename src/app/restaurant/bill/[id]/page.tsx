@@ -6,6 +6,7 @@ import { pageUser } from "@/lib/session";
 import { Shell, Field } from "@/lib/shell";
 import { Badge, PayFields, Section, inr } from "@/lib/ui";
 import * as rest from "@/modules/restaurant";
+import { attachGuestAction, redeemOfferAction } from "../../../actions4";
 import { settleBillAction, postToRoomAction, billDiscountAction, moveBillAction, mergeBillAction, cancelOrderRequestAction } from "../../../actions2";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,12 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   ]) : [[], [], []];
   return (
     <Shell user={u} title={`Bill ${s.bill.number} · ${s.bill.table?.name ?? "counter"}`} err={q.err} ok={q.ok}>
+      {can(u, "crm:manage") && (
+        <div className="card mb-4 grid gap-3 lg:grid-cols-2">
+          {s.bill.guestId ? <div>Guest on this bill: <Link className="underline" href={`/crm/guest/${s.bill.guestId}`}>open guest</Link></div> : <form action={attachGuestAction} className="grid gap-2 sm:grid-cols-3"><input type="hidden" name="billId" value={s.bill.id} /><input name="phone" required placeholder="Guest phone" className="inp" /><input name="name" placeholder="Name (new guest)" className="inp" /><button className="btn-sec">Link guest</button></form>}
+          {s.bill.guestId && <form action={redeemOfferAction} className="flex gap-2"><input type="hidden" name="billId" value={s.bill.id} /><input type="hidden" name="back" value={`/restaurant/bill/${s.bill.id}`} /><input name="code" required placeholder="Offer code" className="inp" /><button className="btn-sec">Use offer</button></form>}
+        </div>
+      )}
       <p className="mb-4"><Link href={back} className="underline">← Back</Link> <Badge tone={open ? "amber" : "green"}>{s.bill.status.replace("_", " ")}</Badge></p>
       <div className="card mb-4 overflow-x-auto p-0"><table className="w-full"><tbody>
         {s.bill.orders.map((o) => o.lines.map((l) => <tr key={l.id} className={o.status === "CANCELLED" ? "text-slate-300 line-through" : ""}><td className="td">{o.number}</td><td className="td">{l.qty} × {l.name}</td><td className="td text-right">{inr(Number(l.unitPrice) * l.qty)}</td><td className="td">{open && o.status !== "CANCELLED" && o.status !== "PENDING_CONFIRM" && <form action={cancelOrderRequestAction} className="flex gap-1"><input type="hidden" name="id" value={o.id} /><input type="hidden" name="back" value={`/restaurant/bill/${id}`} /><input name="reason" required placeholder="Why cancel?" className="inp !min-h-9 !w-32" /><button className="btn-sec !min-h-9 !px-2 text-sm">Cancel order</button></form>}</td></tr>))}

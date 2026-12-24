@@ -65,3 +65,29 @@ Settings to fill in (Admin → Settings): tax rates, approval limits (Approval l
 9. The biometric machine's protocol is not known: the system takes punches by an HTTP push and has a "pull" adapter that is a mock until the machine model is known.
 10. Deposit refunds have no approval step; there is no accounting period lock yet.
 11. Leave requests that crowd a department show a warning; nobody can approve their own request.
+
+## Stage 4: Guest CRM, offers, rewards, full Dashboard, tasks, messages, documents
+
+Start as before (`npm run dev`; if you had it running, restart it, and run `npx prisma migrate deploy` once). Log in as `owner` / `Demo@12345`.
+
+How to try it:
+- **Guests** (`/crm`): hotel and restaurant guests are one record, joined by phone number. On a restaurant bill, "Link guest" adds the phone; the visit and spending then show on the guest's profile with all stays, bills, reward points, offers received and complaints. Press "The guest agreed" to record that the guest agreed to offers.
+- **Rewards**: Admin → Settings → "Reward rules" needs a value first, for example `{"earn":[{"source":"ROOM","pointsPer100":5},{"source":"RESTAURANT","pointsPer100":2}]}`. Points are then added by themselves for each finished stay and settled bill (once each). Adding or using points by hand (guest page) goes to Approvals and is done by someone else.
+- **Offers** (`/crm/offers`): create an offer and choose the group (visits, spending, not seen for N days, hotel or restaurant). The page shows how many guests will get it; only guests who agreed and did not opt out are included. Send it, then see "which offers brought guests back". Staff enter the guest's offer code on the booking or bill ("Use offer"). A guest who replies STOP is removed (webhook `POST /api/whatsapp/inbound`, header `x-webhook-secret` = `WHATSAPP_WEBHOOK_SECRET` in `.env`).
+- **Dashboard** (`/`, owner): problems at the top (approvals, mismatches, overdue work, expiring documents), then revenue today, occupancy / average rate / revenue per room, money, dues, stock, attendance. It works on a phone.
+- **Tasks** (`/tasks`): "Set up daily tasks" defines daily, weekly or monthly checklists per department. They are made each morning and given to the person on the roster (no roster means no one is assigned and an alert is raised). Staff tick steps and add photos, mark done, and a different supervisor checks. Shift handovers must be acknowledged by the next shift. Set "late" minutes in Settings (Tasks) to switch on reminders and sending late tasks to a senior person.
+- **Messages** (`/messages`): one-to-one chats, a channel per department, file sharing, search, conversations about a task, and announcements that show who has and has not acknowledged. Reminders from the system arrive in your "Notices" chat.
+- **Complaints and incidents** (`/cases`): complaints, requests, damage and guest disputes with follow-up notes, assignment and closing.
+- **Documents** (`/documents`): store papers with who may open them (by role); renewing adds a new copy and keeps the old one. Set "Remind about documents N days before they expire" in Settings (Documents).
+
+### Stage 4 "(proposed)" items, assumptions and questions
+1. Reward rules, offer rules and the reminder days are empty until the hotel decides. Reward rule shape is mine: points per ₹100 spent, separately for rooms, restaurant and bar (before tax). Should bar spending earn points at all, given liquor rules?
+2. Points never expire and have no cash value here; "using" points is a hand adjustment with approval and the benefit is given by staff. Tell me if points should become a discount automatically, and any expiry.
+3. Offers only describe the benefit in words; any discount still goes through the normal approval. "Came back" counts guests who got the offer and then stayed or ate here during its dates; the code count is exact.
+4. Optional offer rule `{"minDaysBetweenOffers": 14}` stops guests being messaged too often.
+5. Department score = share of tasks due in the period that were finished on time. Tell me if you want another formula.
+6. A late task is first reminded to the person, then sent to someone with "check tasks" permission in the same department (else any supervisor).
+7. Guests are joined by phone number only; two records for the same person made before this stage are not merged automatically.
+8. Any logged-in person can read a file whose address they know unless it is in Documents (those follow the access list). Receipts and bills photos in other parts are not limited yet.
+9. "From anywhere" for the owner needs the hotel server to be reachable from outside (secure tunnel or VPN); that is an installation step, not part of the program.
+10. The WhatsApp "offer" message template must be approved by the WhatsApp provider before real sending. The mock adapter accepts any text.

@@ -12,6 +12,8 @@ export async function startWorker() {
     if (st?.online) await guard("outbox", () => processOutbox());
     await guard("stale channels", () => m.ota.checkStaleChannels());
     await guard("books", () => m.accounts.syncPostings());
+    await guard("task reminders", () => m.tasks.runTaskReminders());
+    await guard("channels", () => m.messaging.syncDepartmentChannels());
   };
   const hour = async () => {
     const m = await import("@/modules");
@@ -27,6 +29,9 @@ export async function startWorker() {
     await guard("loans", () => m.accounts.remindLoans());
     await guard("receivables", () => m.accounts.remindReceivables());
     await guard("daily checks", () => m.oversight.runDailyChecks(sys));
+    await guard("daily tasks", () => m.tasks.generateTasks(todayStr()));
+    await guard("reward points", () => m.crm.syncRewards());
+    await guard("document reminders", () => m.documents.runDocumentReminders());
   };
   setInterval(() => void guard("minute", minute), 60_000);
   setInterval(() => void guard("hour", hour), 3_600_000);
